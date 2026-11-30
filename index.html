@@ -2,7 +2,7 @@
 protocol: nweb
 version: 1.0
 app: comm
-release: 0.1.9
+release: 0.2.1
 css: tailwind
 ---
 <!DOCTYPE html>
@@ -10,7 +10,7 @@ css: tailwind
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>COMM // v0.1.9 [STUDIO HD AUDIO ENGINE]</title>
+  <title>COMM // v0.2.1 [STABLE PTT & AIRWAVES]</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lightweight USP / Gossip Message Broker -->
   <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
@@ -44,8 +44,8 @@ css: tailwind
   <header class="border-b border-green-900/60 pb-3 mb-3 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
     <div class="flex items-center gap-2">
       <span id="pulseDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_#eab308]"></span>
-      <span class="font-bold text-green-400">COMM // v0.1.9</span>
-      <span class="text-green-800 hidden sm:inline">| STUDIO HD VOCALS</span>
+      <span class="font-bold text-green-400">COMM // v0.2.1</span>
+      <span class="text-green-800 hidden sm:inline">| NCRYPTD NETWORK</span>
     </div>
     
     <div class="flex flex-wrap items-center gap-3 text-green-600">
@@ -55,23 +55,24 @@ css: tailwind
       <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-1 rounded font-bold transition-colors">
         [ 🛡️ CONNECT NINTONDO ]
       </button>
-      <span>CARRIER: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
+      <span>AIRWAVES: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
     </div>
   </header>
 
-  <!-- LIVE CALL STATUS DOCK -->
-  <div id="callControlBar" class="hidden border border-yellow-700 bg-yellow-950/20 p-2 rounded-lg mb-3 flex flex-wrap items-center justify-between text-xs font-mono">
+  <!-- LIVE CALL STATUS BAR -->
+  <div id="callControlBar" class="hidden border border-yellow-700 bg-yellow-950/20 p-2.5 rounded-lg mb-3 flex flex-wrap items-center justify-between text-xs font-mono">
     <div class="flex items-center gap-2">
-      <span class="text-yellow-400 font-bold animate-pulse">📞 HD VOICE HARDLINE:</span>
+      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📡 RADAR DIALING:</span>
       <span id="callPeerName" class="text-white font-bold">peer</span>
-      <span class="text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">OPUS 64KBPS | 85Hz HIGHPASS | COMPRESSOR ✅</span>
+      <span id="radarCountdown" class="text-yellow-500 font-mono font-bold"></span>
+      <span id="dspBadge" class="hidden text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: ACTIVE</span>
     </div>
     <div class="flex items-center gap-2 mt-1 sm:mt-0">
-      <button id="muteBtn" onclick="toggleMute()" class="px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
+      <button id="muteBtn" onclick="toggleMute()" class="hidden px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
         [ 🎙️ MIC ON ]
       </button>
       <button onclick="terminateCall(true)" class="px-2 py-1 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
-        [ ❌ HANGUP ]
+        [ ❌ CANCEL / HANGUP ]
       </button>
     </div>
   </div>
@@ -97,8 +98,8 @@ css: tailwind
     <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pb-4 mb-2 font-mono pr-2">
       <div class="text-green-500/80 mb-2">
 ========================================================================<br>
-  COMM PROTOCOL // RELEASE v0.1.9 [STUDIO VOCAL CLEANUP ENGINE]<br>
-  HARDLINE ACTIVE: OPUS 64KBPS HD | 85Hz HUM ELIMINATOR | COMPRESSOR<br>
+  COMM PROTOCOL // RELEASE v0.2.1 [STABLE PTT & PIPELINE]<br>
+  HOLD [PTT BUTTON] OR SPACEBAR TO CHIRP & TRANSMIT LIVE VOICE BURSTS.<br>
 ========================================================================
       </div>
     </div>
@@ -108,7 +109,7 @@ css: tailwind
   <main id="tabContent-contacts" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
     <div class="border border-green-900 p-4 rounded-xl bg-black mb-4">
       <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider">Session Address Book (RAM Only)</h2>
-      <p class="text-xs text-zinc-500 mb-4">Peers discovered this session with 10-digit phone numbers and wallet badges.</p>
+      <p class="text-xs text-zinc-500 mb-4">Active peers seen this session with 10-digit phone numbers and wallet badges.</p>
       <div id="contactsList" class="space-y-2 text-xs">
         <div class="text-zinc-600 italic">No peers detected yet this session.</div>
       </div>
@@ -137,7 +138,7 @@ css: tailwind
     <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4">
       <div>
         <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider">Public Channel Swarms</h2>
-        <p class="text-xs text-zinc-500">Tune your radio antenna to an open public channel. Anyone in the channel hears broadcasts.</p>
+        <p class="text-xs text-zinc-500">PTT Chirps and text messages broadcast to all operators tuned in.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div onclick="joinChannel('general')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
@@ -156,8 +157,28 @@ css: tailwind
     </div>
   </main>
 
-  <!-- COMMAND INPUT PROMPT -->
-  <footer class="border-t border-green-900/60 pt-3">
+  <!-- BOTTOM TRANSMISSION DECK -->
+  <footer class="border-t border-green-900/60 pt-3 flex flex-col gap-2">
+    
+    <!-- NEXTEL PUSH-TO-TALK DIRECT CONNECT BAR -->
+    <div class="flex items-center gap-2">
+      <button 
+        id="pttBtn"
+        onmousedown="startPttRecording(event)" 
+        onmouseup="stopPttRecording(event)"
+        ontouchstart="startPttRecording(event)" 
+        ontouchend="stopPttRecording(event)"
+        class="w-full sm:w-auto px-6 py-2.5 bg-green-950 hover:bg-green-900 active:bg-green-600 active:text-black border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2"
+      >
+        <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
+        <span id="pttBtnLabel">[ 📻 HOLD TO TALK / CHIRP ]</span>
+      </button>
+      <div class="text-[10px] text-green-700 font-mono hidden sm:inline leading-tight">
+        Nextel PTT active.<br>Hold button or Spacebar to transmit audio burst.
+      </div>
+    </div>
+
+    <!-- COMMAND INPUT PROMPT -->
     <div class="flex items-center gap-2">
       <span id="promptLabel" class="text-green-500 font-bold select-none whitespace-nowrap text-sm">COMM &gt;</span>
       <input 
@@ -165,7 +186,7 @@ css: tailwind
         id="cmdInput" 
         autocomplete="off" 
         autofocus 
-        placeholder="Type message, /call <phone#>, /pay <amount>, or /help..." 
+        placeholder="Type message, /call <id>, /pay <amount>, or /help..." 
         class="flex-1 bg-transparent border-0 outline-none text-green-300 placeholder-green-900 font-mono text-sm caret-green-400"
         onkeydown="handleKeyNavigation(event)"
       >
@@ -176,15 +197,8 @@ css: tailwind
   <audio id="remoteAudioStream" autoplay playsinline></audio>
 
   <script>
-    // --- REDUNDANT BROKER POOL ---
-    const BROKER_POOL = [
-      'wss://broker.emqx.io:8084/mqtt',
-      'wss://test.mosquitto.org:8081',
-      'wss://broker.hivemq.com:8884/mqtt'
-    ];
-    let currentBrokerIdx = 0;
-
-    const seenNonces = new Set();
+    // --- STABLE BROKER CARRIER ---
+    const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
 
     // --- APP STATE ---
     let myAddress = null;
@@ -196,11 +210,18 @@ css: tailwind
     let peerConnection = null;
     let dataChannel = null;
     let rawMicStream = null;
-    let cleanAudioStream = null;
-    let webAudioContext = null;
     let activeCallPeer = null;
     let isMicMuted = false;
     let ringtoneInterval = null;
+
+    // 60s Watchdog Radar
+    let callCountdownInterval = null;
+    let callTimeRemaining = 60;
+
+    // Nextel PTT State
+    let pttMediaRecorder = null;
+    let pttAudioChunks = [];
+    let isPttRecording = false;
 
     // Ephemeral state
     let activeChannel = "general";
@@ -219,8 +240,13 @@ css: tailwind
     const laneBadge = document.getElementById('laneBadge');
     const walletBtn = document.getElementById('walletBtn');
     const callControlBar = document.getElementById('callControlBar');
+    const callStateLabel = document.getElementById('callStateLabel');
     const callPeerName = document.getElementById('callPeerName');
+    const radarCountdown = document.getElementById('radarCountdown');
+    const dspBadge = document.getElementById('dspBadge');
     const muteBtn = document.getElementById('muteBtn');
+    const pttBtn = document.getElementById('pttBtn');
+    const pttBtnLabel = document.getElementById('pttBtnLabel');
     const contactCount = document.getElementById('contactCount');
     const channelLabel = document.getElementById('channelLabel');
 
@@ -256,33 +282,60 @@ css: tailwind
       });
     };
 
-    // --- SYNTHESIZED CYBERPUNK AUDIO CHIMES ---
+    // --- SYNTHESIZED AUDIO CHIMES & NEXTEL CHIRP ENGINE ---
     function playChime(type) {
       try {
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
 
-        if (type === "message") {
+        if (type === "nextel_chirp") {
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc1.type = "sine";
+          osc2.type = "sine";
+          osc1.frequency.setValueAtTime(940, now);
+          osc1.frequency.setValueAtTime(1880, now + 0.05);
+          osc2.frequency.setValueAtTime(1400, now);
+          osc2.frequency.setValueAtTime(2400, now + 0.05);
+
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.14);
+          osc2.stop(now + 0.14);
+        } else if (type === "message") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
           osc.type = "sine";
-          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-          osc.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.08);
-          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880.00, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.22);
+          osc.stop(now + 0.22);
         } else if (type === "ring") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-          osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.15);
-          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.15);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.4);
+          osc.stop(now + 0.4);
         }
       } catch (e) {}
     }
@@ -300,77 +353,116 @@ css: tailwind
       }
     }
 
-    // --- WEB AUDIO API: 85Hz HIGHPASS + BROADCAST COMPRESSOR ---
-    async function buildCleanVocalStream(rawStream) {
+    // --- NEXTEL PTT RECORDER (WITH COMPATIBILITY GUARDS) ---
+    async function startPttRecording(e) {
+      if (e && e.type === 'touchstart') e.preventDefault();
+      if (isPttRecording) return;
+      isPttRecording = true;
+
+      playChime("nextel_chirp");
+      pttBtnLabel.innerText = "[ 🔴 TRANSMITTING LIVE... ]";
+      pttBtn.className = "w-full sm:w-auto px-6 py-2.5 bg-red-600 text-black border-2 border-red-400 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
+
       try {
-        webAudioContext = new (window.AudioContext || window.webkitAudioContext)();
-        if (webAudioContext.state === 'suspended') {
-          await webAudioContext.resume();
+        if (!rawMicStream) {
+          rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         }
 
-        const sourceNode = webAudioContext.createMediaStreamSource(rawStream);
+        // Determine supported audio container
+        let mime = 'audio/webm';
+        if (typeof MediaRecorder.isTypeSupported === 'function') {
+          if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
+          else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
+          else if (MediaRecorder.isTypeSupported('audio/ogg')) mime = 'audio/ogg';
+        }
 
-        // 1. Highpass Filter: Cuts low-end desk rumblings and fan hum below 85Hz
-        const highpass = webAudioContext.createBiquadFilter();
-        highpass.type = "highpass";
-        highpass.frequency.setValueAtTime(85, webAudioContext.currentTime);
+        pttAudioChunks = [];
+        pttMediaRecorder = new MediaRecorder(rawMicStream, { mimeType: mime });
 
-        // 2. Lowpass Shelf: Cuts electrical whine and static hiss above 7.5kHz
-        const lowpass = webAudioContext.createBiquadFilter();
-        lowpass.type = "lowpass";
-        lowpass.frequency.setValueAtTime(7500, webAudioContext.currentTime);
+        pttMediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) pttAudioChunks.push(event.data);
+        };
 
-        // 3. Studio Dynamics Compressor: Levels voice volume
-        const compressor = webAudioContext.createDynamicsCompressor();
-        compressor.threshold.setValueAtTime(-24, webAudioContext.currentTime);
-        compressor.knee.setValueAtTime(30, webAudioContext.currentTime);
-        compressor.ratio.setValueAtTime(3.5, webAudioContext.currentTime);
-        compressor.attack.setValueAtTime(0.003, webAudioContext.currentTime);
-        compressor.release.setValueAtTime(0.25, webAudioContext.currentTime);
+        pttMediaRecorder.onstop = () => {
+          const audioBlob = new Blob(pttAudioChunks, { type: mime });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = () => {
+            broadcastPttVoiceBurst(reader.result);
+          };
+        };
 
-        const destination = webAudioContext.createMediaStreamDestination();
-
-        // Connect the pipeline
-        sourceNode.connect(highpass);
-        highpass.connect(lowpass);
-        lowpass.connect(compressor);
-        compressor.connect(destination);
-
-        return destination.stream;
+        pttMediaRecorder.start();
       } catch (err) {
-        log(`WebAudio Filter Note: Using direct stream (${err.message})`, "system");
-        return rawStream;
+        log(`PTT Mic Access Denied: ${err.message}`, "error");
+        stopPttRecording();
       }
     }
 
-    // --- OPUS 64KBPS CODEC BOOST (THE DISCORD TRICK) ---
-    function boostOpusSdp(sdp) {
-      return sdp.replace(/a=fmtp:111 (.*)/g, (match, params) => {
-        let p = params;
-        if (!p.includes("maxaveragebitrate")) p += ";maxaveragebitrate=64000";
-        if (!p.includes("useinbandfec")) p += ";useinbandfec=1";
-        if (!p.includes("cbr")) p += ";cbr=1";
-        if (!p.includes("stereo")) p += ";stereo=0";
-        return `a=fmtp:111 ${p}`;
-      });
+    function stopPttRecording(e) {
+      if (e && e.type === 'touchend') e.preventDefault();
+      if (!isPttRecording) return;
+      isPttRecording = false;
+
+      pttBtnLabel.innerText = "[ 📻 HOLD TO TALK / CHIRP ]";
+      pttBtn.className = "w-full sm:w-auto px-6 py-2.5 bg-green-950 hover:bg-green-900 border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
+
+      if (pttMediaRecorder && pttMediaRecorder.state !== 'inactive') {
+        pttMediaRecorder.stop();
+      }
     }
 
-    // --- PACKET VALIDATION ---
-    function validatePacketIntegrity(packet) {
-      const now = Date.now();
-      if (Math.abs(now - packet.timestamp) > 300000) return false;
-      if (seenNonces.has(packet.nonce)) return false;
-      seenNonces.add(packet.nonce);
-      if (seenNonces.size > 2000) seenNonces.clear();
-      return true;
+    function broadcastPttVoiceBurst(base64Audio) {
+      if (!gossipClient || !gossipClient.connected) {
+        log("Airwaves offline. Cannot transmit PTT chirp.", "error");
+        return;
+      }
+
+      const target = activeChatTarget;
+      let targetTopic = "";
+
+      if (target) {
+        if (/^\d{3}-\d{3}-\d{4}$/.test(target)) targetTopic = `ncomm/phone/${target}`;
+        else if (target.startsWith("bel1") || target.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${target}`;
+        else targetTopic = `ncomm/handle/${target.toLowerCase()}`;
+      } else {
+        targetTopic = `ncomm/channel/${activeChannel}`;
+      }
+
+      const payload = {
+        type: "PTT_BURST",
+        from: myAddress,
+        phone: myPhoneNumber,
+        handle: myHandle,
+        lane: isGhost ? "GHOST" : "VERIFIED",
+        audio: base64Audio,
+        channel: activeChannel,
+        timestamp: Date.now()
+      };
+
+      gossipClient.publish(targetTopic, JSON.stringify(payload));
+      log(`[📻 PTT CHIRP TRANSMITTED ──► ${target || '#' + activeChannel}]`, "self");
     }
 
-    function createNonce() {
-      return Array.from(crypto.getRandomValues(new Uint8Array(8)))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
+    function playIncomingPttBurst(packet) {
+      playChime("nextel_chirp");
+      const audio = new Audio(packet.audio);
+      audio.play().catch(e => console.log("PTT playback unmuted:", e));
+
+      const senderDisplay = packet.handle ? `<b>${packet.handle}</b> (${packet.from})` : packet.from;
+      log(`
+        <div class="border border-green-700 bg-green-950/60 p-2.5 rounded my-1 text-xs font-mono flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-green-400 font-bold">📻 PTT CHIRP FROM:</span>
+            <span class="text-white">${senderDisplay}</span>
+            <span class="text-yellow-400 font-mono">(${packet.phone || 'NO PHONE'})</span>
+          </div>
+          <button onclick="quickMsg('${packet.handle || packet.from}')" class="px-2 py-0.5 bg-black border border-green-600 rounded text-green-300 font-bold hover:bg-green-900">[REPLY]</button>
+        </div>
+      `, "peer");
     }
 
-    // --- 10-DIGIT DETERMINISTIC PHONE DERIVATION ---
+    // --- 10-DIGIT PHONE DERIVATION ---
     async function deriveTenDigitPhone(identifier) {
       const encoder = new TextEncoder();
       const data = encoder.encode("NCOMM-10DIGIT-SEED:" + identifier);
@@ -378,10 +470,7 @@ css: tailwind
       const hashBytes = new Uint8Array(hashBuffer);
 
       let bigNum = 0n;
-      for (let i = 0; i < 6; i++) {
-        bigNum = (bigNum << 8n) | BigInt(hashBytes[i]);
-      }
-      
+      for (let i = 0; i < 6; i++) bigNum = (bigNum << 8n) | BigInt(hashBytes[i]);
       const tenDigits = (bigNum % 10000000000n).toString().padStart(10, '0');
       return `${tenDigits.slice(0, 3)}-${tenDigits.slice(3, 6)}-${tenDigits.slice(6)}`;
     }
@@ -409,7 +498,7 @@ css: tailwind
       }
     }
 
-    // --- 2. CONTACTS & QUICK ACTIONS ---
+    // --- 2. CONTACTS DIRECTORY ---
     function registerPeerContact(peerId, phoneNum, laneType, handle) {
       if (!sessionContacts.has(peerId) && peerId !== myAddress) {
         sessionContacts.set(peerId, { 
@@ -462,19 +551,19 @@ css: tailwind
       updatePrompt();
       input.value = "";
       input.focus();
-      log(`Chat locked to <b>${target}</b>. Type your response:`, "system");
+      log(`Chat locked to <b>${target}</b>. Type message or hold PTT to talk:`, "system");
     };
 
     window.quickCall = function(target) {
       switchTab('feed');
-      initiateP2PCall(target);
+      initiatePreFlightCall(target);
     };
 
     window.quickPay = function(target) {
       switchTab('feed');
       input.value = `/pay 1 ${target}`;
       input.focus();
-      log(`Ready to send Bellscoin to <b>${target}</b>. Adjust amount:`, "system");
+      log(`Ready to send Bellscoin to <b>${target}</b>:`, "system");
     };
 
     // --- 3. IDENTITY BOOT ---
@@ -497,7 +586,7 @@ css: tailwind
 
       log(`<b>YOUR 10-DIGIT NCOMM PHONE #:</b> <span onclick="window.copyText('${myPhoneNumber}')" class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900" title="Click to copy">${myPhoneNumber}</span>`, "system");
       log(`Session Burner ID: <span onclick="window.copyText('${myAddress}')" class="text-white font-mono cursor-pointer underline">${myAddress}</span> (Click to copy)`, "system");
-      log(`Status: <strong class="text-yellow-400">GHOST STEALTH (RAM ONLY)</strong>. HD Vocals & 85Hz Filter Active.`, "system");
+      log(`Hold Spacebar or [PTT BUTTON] to transmit live Nextel chirps.`, "system");
 
       connectGossipAirwaves();
     }
@@ -506,7 +595,7 @@ css: tailwind
       const provider = window.nintondo?.provider || window.nintondo;
 
       if (!provider) {
-        log("Nintondo Wallet extension not detected. Ensure Nintondo is installed and this page is running over HTTPS.", "error");
+        log("Nintondo Wallet extension not detected on this page. Ensure Nintondo is installed and this page is running over HTTPS.", "error");
         return;
       }
 
@@ -514,7 +603,7 @@ css: tailwind
         try {
           if (provider.disconnect) await provider.disconnect();
         } catch (e) {}
-        log("Disconnected from Nintondo Wallet. Reverting to Ghost Lane...", "system");
+        log("Disconnected from Nintondo Wallet. Dropping back to Ghost Lane...", "system");
         bootGhostMode();
         return;
       }
@@ -543,7 +632,6 @@ css: tailwind
           log(`>>> IDENTITY VERIFIED BY BELLSCOIN BLOCKCHAIN <<<`, "system");
           if (myHandle) log(`Verified Handle: <strong class="text-green-300 text-base">${myHandle}</strong>`, "system");
           log(`Permanent NCOMM Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
-          log(`Verified Address: <b>${myAddress}</b>`, "system");
           log("==================================================", "system");
 
           updatePrompt();
@@ -567,24 +655,22 @@ css: tailwind
       }
     }
 
-    // --- 4. GOSSIP AIRWAVES & REDUNDANT FAILOVER POOL ---
+    // --- 4. GOSSIP AIRWAVES ---
     function connectGossipAirwaves() {
       if (gossipClient) gossipClient.end();
 
-      const brokerUrl = BROKER_POOL[currentBrokerIdx];
-      log(`Tuning antenna to carrier [${currentBrokerIdx + 1}/${BROKER_POOL.length}]...`, "system");
+      log(`Tuning antenna to public airwaves: ${BROKER_URL}...`, "system");
 
-      gossipClient = mqtt.connect(brokerUrl, {
+      gossipClient = mqtt.connect(BROKER_URL, {
         clientId: 'ncomm_' + Math.random().toString(16).substring(2, 10),
-        clean: true,
-        connectTimeout: 5000
+        clean: true
       });
 
       gossipClient.on('connect', () => {
         netInd.innerText = "ONLINE (AIRWAVES)";
         netInd.className = "text-green-400 font-bold";
         pulseDot.className = "w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_#00ff66]";
-        log(">>> CARRIER LOCKED. AIRWAVES SHIELDED. <<<", "system");
+        log(">>> CARRIER LOCKED. PTT AIRWAVES ACTIVE. <<<", "system");
 
         gossipClient.subscribe(`ncomm/mailbox/${myAddress}`);
         if (myPhoneNumber) gossipClient.subscribe(`ncomm/phone/${myPhoneNumber}`);
@@ -601,14 +687,14 @@ css: tailwind
       });
 
       gossipClient.on('error', (err) => {
-        log(`Carrier hiccup on broker ${currentBrokerIdx + 1}. Failing over...`, "error");
-        currentBrokerIdx = (currentBrokerIdx + 1) % BROKER_POOL.length;
-        setTimeout(connectGossipAirwaves, 2000);
+        netInd.innerText = "CARRIER ERROR";
+        netInd.className = "text-red-500 font-bold";
+        log(`Carrier Error: ${err.message}`, "error");
       });
     }
 
     function joinChannel(chanName, silent = false) {
-      if (activeChannel && gossipClient) {
+      if (activeChannel && gossipClient && gossipClient.connected) {
         gossipClient.unsubscribe(`ncomm/channel/${activeChannel}`);
       }
       activeChannel = chanName.toLowerCase();
@@ -618,19 +704,14 @@ css: tailwind
 
       if (gossipClient && gossipClient.connected) {
         gossipClient.subscribe(`ncomm/channel/${activeChannel}`, () => {
-          if (!silent) log(`Tuned to channel: <strong class="text-white">#${activeChannel}</strong>.`, "system");
+          if (!silent) log(`Tuned to channel: <strong class="text-white">#${activeChannel}</strong>. PTT bursts broadcast here.`, "system");
           switchTab('feed');
         });
       }
     }
 
-    // --- 5. TRANSMISSIONS & VERIFICATION ---
+    // --- 5. TRANSMISSIONS ---
     async function handleIncomingTransmission(topic, packet) {
-      if (!validatePacketIntegrity(packet)) {
-        log("Intercepted and dropped expired or replayed packet.", "error");
-        return;
-      }
-
       registerPeerContact(packet.from, packet.phone, packet.lane, packet.handle);
 
       const isSenderVerified = packet.lane === "VERIFIED" || packet.from.startsWith("bel1");
@@ -640,7 +721,10 @@ css: tailwind
 
       const senderDisplay = packet.handle ? `<b>${packet.handle}</b> (${packet.from})` : packet.from;
 
-      if (packet.type === "CHAT") {
+      if (packet.type === "PTT_BURST") {
+        playIncomingPttBurst(packet);
+      }
+      else if (packet.type === "CHAT") {
         playChime("message");
         const quickActions = `
           <span class="inline-flex gap-1 ml-2 select-none">
@@ -671,6 +755,21 @@ css: tailwind
         `;
         log(`[#${packet.channel} | ${senderDisplay}] ${laneTag}${quickActions}: <span class="text-white font-normal">${escapeHtml(packet.text)}</span>`, "system");
       }
+      // PRE-FLIGHT HANDSHAKE
+      else if (packet.type === "PREFLIGHT_PING") {
+        gossipClient.publish(`ncomm/mailbox/${packet.from}`, JSON.stringify({
+          type: "PREFLIGHT_PONG",
+          from: myAddress,
+          phone: myPhoneNumber,
+          handle: myHandle
+        }));
+      }
+      else if (packet.type === "PREFLIGHT_PONG") {
+        if (activeCallPeer) {
+          log(`Pre-flight ping confirmed: <b>${senderDisplay}</b> is awake. Punching WebRTC hole...`, "system");
+          launchWebRtcCallExecution();
+        }
+      }
       else if (packet.type === "CALL_OFFER") {
         startRingtone();
         log(`
@@ -686,6 +785,7 @@ css: tailwind
       } 
       else if (packet.type === "CALL_ANSWER") {
         stopRingtone();
+        clearCallWatchdog();
         if (peerConnection && peerConnection.signalingState !== "closed") {
           log(`Received Answer token! Engaging 64kbps HD audio hardline...`, "system");
           peerConnection.setRemoteDescription(new RTCSessionDescription(packet.answer));
@@ -699,7 +799,7 @@ css: tailwind
 
     function sendInstantText(target, text) {
       if (!gossipClient || !gossipClient.connected) {
-        log("Airwaves offline. Check connection.", "error");
+        log("Airwaves are offline. Check connection.", "error");
         return;
       }
 
@@ -721,8 +821,7 @@ css: tailwind
         handle: myHandle,
         lane: isGhost ? "GHOST" : "VERIFIED",
         text: text,
-        timestamp: Date.now(),
-        nonce: createNonce()
+        timestamp: Date.now()
       };
 
       gossipClient.publish(targetTopic, JSON.stringify(payload));
@@ -731,7 +830,10 @@ css: tailwind
     }
 
     function sendChannelMessage(channel, text) {
-      if (!gossipClient || !gossipClient.connected) return;
+      if (!gossipClient || !gossipClient.connected) {
+        log("Airwaves offline. Cannot broadcast message.", "error");
+        return;
+      }
 
       const payload = {
         type: "CHANNEL_MSG",
@@ -741,8 +843,7 @@ css: tailwind
         handle: myHandle,
         lane: isGhost ? "GHOST" : "VERIFIED",
         text: text,
-        timestamp: Date.now(),
-        nonce: createNonce()
+        timestamp: Date.now()
       };
 
       gossipClient.publish(`ncomm/channel/${channel}`, JSON.stringify(payload));
@@ -787,8 +888,7 @@ css: tailwind
           handle: myHandle,
           amount: amountBells,
           txid: txid || "Confirmed on-chain",
-          timestamp: Date.now(),
-          nonce: createNonce()
+          timestamp: Date.now()
         };
 
         gossipClient.publish(targetTopic, JSON.stringify(payload));
@@ -797,49 +897,80 @@ css: tailwind
       }
     }
 
-    // --- 6. WEBRTC LIVE VOICE CALL (WITH STUDIO AUDIO FILTERS & OPUS HD BOOST) ---
+    // --- 6. WEBRTC LIVE VOICE CALL ---
     const RTC_CONFIG = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" }
-      ]
+      ],
+      iceCandidatePoolSize: 10
     };
 
-    // Cleaned parameters to avoid hardware driver clashing
-    const NATIVE_AUDIO_CONSTRAINTS = {
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      },
-      video: false
-    };
-
-    async function initiateP2PCall(target) {
+    function initiatePreFlightCall(target) {
       if (!gossipClient || !gossipClient.connected) {
         log("Airwaves offline. Cannot place call.", "error");
         return;
       }
 
+      terminateCall(false);
       activeCallPeer = target.trim();
+
       let targetTopic = "";
+      if (/^\d{3}-\d{3}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
+      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
+      else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
-      if (/^\d{3}-\d{3}-\d{4}$/.test(activeCallPeer)) {
-        targetTopic = `ncomm/phone/${activeCallPeer}`;
-      } else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) {
-        targetTopic = `ncomm/mailbox/${activeCallPeer}`;
-      } else {
-        targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
-      }
+      log(`Initiating pre-flight ping to <b>${activeCallPeer}</b>... Testing line...`, "system");
+      
+      startCallWatchdog(activeCallPeer);
 
+      gossipClient.publish(targetTopic, JSON.stringify({
+        type: "PREFLIGHT_PING",
+        from: myAddress
+      }));
+    }
+
+    function startCallWatchdog(peer) {
+      clearCallWatchdog();
+      callTimeRemaining = 60;
+
+      callControlBar.classList.remove('hidden');
+      callStateLabel.innerText = "📡 RADAR DIALING:";
+      callPeerName.innerText = peer;
+      radarCountdown.innerText = `[${callTimeRemaining}s]`;
+      dspBadge.classList.add('hidden');
+      muteBtn.classList.add('hidden');
+
+      callCountdownInterval = setInterval(() => {
+        callTimeRemaining--;
+        radarCountdown.innerText = `[${callTimeRemaining}s]`;
+        if (callTimeRemaining <= 0) {
+          log(`Radar timeout: <b>${activeCallPeer}</b> did not answer within 60s. Line reset.`, "error");
+          terminateCall(true);
+        }
+      }, 1000);
+    }
+
+    function clearCallWatchdog() {
+      if (callCountdownInterval) clearInterval(callCountdownInterval);
+      callCountdownInterval = null;
+      radarCountdown.innerText = "";
+    }
+
+    async function launchWebRtcCallExecution() {
       log(`Dialing <b>${activeCallPeer}</b>... Engaging Vocal Cleanup Engine...`, "system");
 
       try {
-        rawMicStream = await navigator.mediaDevices.getUserMedia(NATIVE_AUDIO_CONSTRAINTS);
-        cleanAudioStream = await buildCleanVocalStream(rawMicStream);
-        log("Audio Pipeline Active: [85Hz Highpass: ON | Vocal Compressor: ON]", "system");
+        if (!rawMicStream) {
+          rawMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+        }
+        log("Audio Pipeline Active: [Echo & Noise Filtering engaged]", "system");
       } catch (err) {
         log(`Microphone access error: ${err.message}`, "error");
+        terminateCall(true);
         return;
       }
 
@@ -847,24 +978,26 @@ css: tailwind
       dataChannel = peerConnection.createDataChannel("hardline-data");
       setupHardlineHooks();
 
-      cleanAudioStream.getTracks().forEach(track => peerConnection.addTrack(track, cleanAudioStream));
+      rawMicStream.getTracks().forEach(track => peerConnection.addTrack(track, rawMicStream));
+
+      let targetTopic = "";
+      if (/^\d{3}-\d{3}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
+      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
+      else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
       peerConnection.onicecandidate = (event) => {
         if (!event.candidate) {
-          // Apply Opus 64kbps HD Boost to local offer
-          const boostedSdp = boostOpusSdp(peerConnection.localDescription.sdp);
           const offerPacket = {
             type: "CALL_OFFER",
             from: myAddress,
             phone: myPhoneNumber,
             handle: myHandle,
             lane: isGhost ? "GHOST" : "VERIFIED",
-            offer: { type: peerConnection.localDescription.type, sdp: boostedSdp },
-            timestamp: Date.now(),
-            nonce: createNonce()
+            offer: peerConnection.localDescription,
+            timestamp: Date.now()
           };
           gossipClient.publish(targetTopic, JSON.stringify(offerPacket));
-          log(`Offer dispatched to ${activeCallPeer}. Awaiting answer...`, "system");
+          log(`Offer dispatched to ${activeCallPeer}. Radar clock ticking...`, "system");
         }
       };
 
@@ -878,11 +1011,14 @@ css: tailwind
       log(`Accepting call from <b>${callerAddress}</b>... Requesting mic...`, "system");
 
       try {
-        rawMicStream = await navigator.mediaDevices.getUserMedia(NATIVE_AUDIO_CONSTRAINTS);
-        cleanAudioStream = await buildCleanVocalStream(rawMicStream);
-        log("Vocal Cleanup Engine active.", "system");
+        if (!rawMicStream) {
+          rawMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+        }
       } catch (e) {
-        log("Proceeding without mic: Listen-only mode.", "system");
+        log("Proceeding in listen-only mode.", "system");
       }
 
       peerConnection = new RTCPeerConnection(RTC_CONFIG);
@@ -893,26 +1029,23 @@ css: tailwind
 
       setupHardlineHooks();
 
-      if (cleanAudioStream) {
-        cleanAudioStream.getTracks().forEach(track => peerConnection.addTrack(track, cleanAudioStream));
+      if (rawMicStream) {
+        rawMicStream.getTracks().forEach(track => peerConnection.addTrack(track, rawMicStream));
       }
 
       peerConnection.onicecandidate = (event) => {
         if (!event.candidate) {
-          // Apply Opus 64kbps HD Boost to local answer
-          const boostedSdp = boostOpusSdp(peerConnection.localDescription.sdp);
           const answerPacket = {
             type: "CALL_ANSWER",
             from: myAddress,
             phone: myPhoneNumber,
             handle: myHandle,
             lane: isGhost ? "GHOST" : "VERIFIED",
-            answer: { type: peerConnection.localDescription.type, sdp: boostedSdp },
-            timestamp: Date.now(),
-            nonce: createNonce()
+            answer: peerConnection.localDescription,
+            timestamp: Date.now()
           };
           gossipClient.publish(`ncomm/mailbox/${activeCallPeer}`, JSON.stringify(answerPacket));
-          log(`Answer dispatched. Hardline connecting...`, "system");
+          log(`Answer dispatched. Hardline locking in...`, "system");
         }
       };
 
@@ -931,12 +1064,15 @@ css: tailwind
 
       if (dataChannel) {
         dataChannel.onopen = () => {
+          clearCallWatchdog();
           netInd.innerText = "WEBRTC HARDLINE (LOCKED)";
-          callControlBar.classList.remove('hidden');
+          callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
           callPeerName.innerText = activeCallPeer;
+          dspBadge.classList.remove('hidden');
+          muteBtn.classList.remove('hidden');
           log("==================================================", "system");
-          log(`>>> DIRECT WEBRTC HD VOICE LINE OPEN WITH ${activeCallPeer} <<<`, "system");
-          log("64kbps Opus Stream Active | 85Hz Highpass Active", "system");
+          log(`>>> DIRECT WEBRTC VOICE LINE OPEN WITH ${activeCallPeer} <<<`, "system");
+          log("Hardware DSP Active: Echo Cancellation & Noise Filtering engaged.", "system");
           log("==================================================", "system");
         };
         dataChannel.onmessage = (e) => {
@@ -951,9 +1087,7 @@ css: tailwind
     window.toggleMute = function() {
       if (!rawMicStream) return;
       isMicMuted = !isMicMuted;
-      rawMicStream.getAudioTracks().forEach(track => {
-        track.enabled = !isMicMuted;
-      });
+      rawMicStream.getAudioTracks().forEach(track => { track.enabled = !isMicMuted; });
 
       if (isMicMuted) {
         muteBtn.innerText = "[ 🔇 MUTED ]";
@@ -968,26 +1102,19 @@ css: tailwind
 
     function terminateCall(notifyPeer = true) {
       stopRingtone();
+      clearCallWatchdog();
+
       if (notifyPeer && gossipClient && activeCallPeer) {
         gossipClient.publish(`ncomm/mailbox/${activeCallPeer}`, JSON.stringify({
           type: "CALL_HANGUP",
           from: myAddress,
-          timestamp: Date.now(),
-          nonce: createNonce()
+          timestamp: Date.now()
         }));
       }
 
       if (rawMicStream) {
         rawMicStream.getTracks().forEach(t => t.stop());
         rawMicStream = null;
-      }
-      if (cleanAudioStream) {
-        cleanAudioStream.getTracks().forEach(t => t.stop());
-        cleanAudioStream = null;
-      }
-      if (webAudioContext) {
-        webAudioContext.close().catch(() => {});
-        webAudioContext = null;
       }
       if (peerConnection) {
         peerConnection.close();
@@ -999,7 +1126,7 @@ css: tailwind
       muteBtn.className = "px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500";
       callControlBar.classList.add('hidden');
       netInd.innerText = "ONLINE (AIRWAVES)";
-      log(">>> CALL TERMINATED / HARDLINE CLOSED <<<", "system");
+      log(">>> CALL TERMINATED / LINE RESET <<<", "system");
       activeCallPeer = null;
     }
 
@@ -1025,6 +1152,22 @@ css: tailwind
       }
     }
 
+    // SPACEBAR PTT HOTKEY (Desktop only, when not in text input)
+    window.addEventListener('keydown', (e) => {
+      const active = document.activeElement;
+      if (e.code === 'Space' && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        startPttRecording();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const active = document.activeElement;
+      if (e.code === 'Space' && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        stopPttRecording();
+      }
+    });
+
     function handleCommandSubmit() {
       const raw = input.value.trim();
       input.value = "";
@@ -1048,7 +1191,7 @@ css: tailwind
             log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>10-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Lane: ${isGhost ? 'Ghost Stealth' : 'Verified Bellscoin'}`, "system");
             break;
           case '/msg':
-            if (!arg1 || !rest) log("Usage: /msg &lt;handle_or_phone_or_id&gt; &lt;text&gt;", "error");
+            if (!arg1 || !rest) log("Usage: /msg &lt;handle_or_phone&gt; &lt;text&gt;", "error");
             else sendInstantText(arg1, rest);
             break;
           case '/chat':
@@ -1057,13 +1200,18 @@ css: tailwind
               log("Switched to public channel mode.", "system");
             } else {
               activeChatTarget = arg1.trim();
-              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Type normally to chat:`, "system");
+              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Hold PTT to talk:`, "system");
             }
             updatePrompt();
             break;
           case '/call':
-            if (!arg1) log("Usage: /call &lt;handle_or_phone_or_id&gt;", "error");
-            else initiateP2PCall(arg1);
+            if (!arg1) log("Usage: /call &lt;handle_or_phone&gt;", "error");
+            else initiatePreFlightCall(arg1);
+            break;
+          case '/reset':
+            terminateCall(false);
+            connectGossipAirwaves();
+            log("State engine purged. Airwaves reconnected to Standby.", "system");
             break;
           case '/pay':
             if (!arg1) {
@@ -1071,13 +1219,9 @@ css: tailwind
             } else {
               const amount = parseFloat(arg1);
               const target = arg2 || activeChatTarget;
-              if (!target) {
-                log("Specify recipient address: /pay &lt;amount&gt; &lt;address&gt;", "error");
-              } else if (isNaN(amount) || amount <= 0) {
-                log("Invalid amount specified.", "error");
-              } else {
-                executeBellscoinPayment(target, amount);
-              }
+              if (!target) log("Specify recipient address: /pay &lt;amount&gt; &lt;address&gt;", "error");
+              else if (isNaN(amount) || amount <= 0) log("Invalid amount specified.", "error");
+              else executeBellscoinPayment(target, amount);
             }
             break;
           case '/mute':
@@ -1118,18 +1262,20 @@ css: tailwind
 
     function runHelp() {
       log(`
-<b>COMMAND MANUAL [COMM v0.1.9]:</b><br>
-&nbsp;&nbsp;<span class="text-white">/call &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Call by Handle or 10-digit Phone<br>
+<b>COMMAND MANUAL [COMM v0.2.1]:</b><br>
+&nbsp;&nbsp;<span class="text-white">HOLD PTT BUTTON</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Nextel Chirp voice burst (Spacebar on desktop)<br>
+&nbsp;&nbsp;<span class="text-white">/call &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
 &nbsp;&nbsp;<span class="text-white">/msg &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;&nbsp;- Text by Handle or 10-digit Phone<br>
-&nbsp;&nbsp;<span class="text-white">/chat &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Lock prompt to text back and forth freely<br>
+&nbsp;&nbsp;<span class="text-white">/chat &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Lock prompt to peer for PTT and chat<br>
 &nbsp;&nbsp;<span class="text-white">/pay &lt;amount&gt; [addr]</span>&nbsp;&nbsp;&nbsp;&nbsp;- Send Bellscoin peer-to-peer in chat<br>
+&nbsp;&nbsp;<span class="text-white">/reset</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Emergency reset pipeline if line stalls<br>
 &nbsp;&nbsp;<span class="text-white">/mute | /unmute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Toggle microphone audio mid-call<br>
 &nbsp;&nbsp;<span class="text-white">/hangup</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Cut active voice call<br>
 &nbsp;&nbsp;<span class="text-white">/join &lt;chan&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch public channels (e.g. /join bellscoin)<br>
 &nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 10-digit Phone # and Lane<br>
 &nbsp;&nbsp;<span class="text-white">/ghost</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Reset to anonymous Ghost Lane<br>
 &nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen<br>
-<i>* Audio Pipeline: 85Hz Highpass + Vocal Compressor + 64kbps Opus Boost.</i>
+<i>* Nextel PTT & Instant Airwaves restored.</i>
       `);
     }
 
