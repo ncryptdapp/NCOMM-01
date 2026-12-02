@@ -2,15 +2,19 @@
 protocol: nweb
 version: 1.0
 app: comm
-release: 0.2.1
+release: 0.2.4
 css: tailwind
 ---
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>COMM // v0.2.1 [STABLE PTT & AIRWAVES]</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>COMM // v0.2.4 [DESKTOP VAULT & PHONEBOOK]</title>
+  
+  <!-- RETRO PHONE FAVICON -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23030303'/><rect x='10' y='10' width='12' height='18' rx='3' fill='none' stroke='%2300ff66' stroke-width='2'/><line x1='12' y1='10' x2='12' y2='4' stroke='%2300ff66' stroke-width='2' stroke-linecap='round'/><rect x='12' y='13' width='8' height='6' rx='1' fill='%2300ff66'/><circle cx='14' cy='22' r='0.8' fill='%2300ff66'/><circle cx='16' cy='22' r='0.8' fill='%2300ff66'/><circle cx='18' cy='22' r='0.8' fill='%2300ff66'/><circle cx='14' cy='25' r='0.8' fill='%2300ff66'/><circle cx='16' cy='25' r='0.8' fill='%2300ff66'/><circle cx='18' cy='25' r='0.8' fill='%2300ff66'/></svg>">
+  
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lightweight USP / Gossip Message Broker -->
   <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
@@ -22,145 +26,192 @@ css: tailwind
       text-shadow: 0 0 5px rgba(0, 255, 102, 0.4);
     }
     ::selection { background: #00ff66; color: #000; }
-    .cursor {
-      display: inline-block;
-      width: 8px;
-      height: 15px;
-      background-color: #00ff66;
-      animation: blink 1s infinite;
-      vertical-align: middle;
-      margin-left: 4px;
-    }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: #000; }
-    ::-webkit-scrollbar-thumb { background: #003311; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb { background: #003311; border-radius: 2px; }
     ::-webkit-scrollbar-thumb:hover { background: #00ff66; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col p-3 md:p-6 select-text">
+<body class="h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text">
 
-  <!-- TOP SYSTEM BAR -->
-  <header class="border-b border-green-900/60 pb-3 mb-3 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
+  <!-- ======================================================== -->
+  <!-- 1. FIXED TOP SYSTEM BAR (NEVER SCROLLS)                  -->
+  <!-- ======================================================== -->
+  <header class="flex-shrink-0 border-b border-green-900/60 pb-2 mb-2 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
     <div class="flex items-center gap-2">
       <span id="pulseDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_#eab308]"></span>
-      <span class="font-bold text-green-400">COMM // v0.2.1</span>
-      <span class="text-green-800 hidden sm:inline">| NCRYPTD NETWORK</span>
+      <span class="font-bold text-green-400">COMM // v0.2.4</span>
+      <span id="adminBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded border border-yellow-500 bg-yellow-950/40 text-yellow-400 font-bold">
+        👑 ROOM ADMIN
+      </span>
     </div>
     
-    <div class="flex flex-wrap items-center gap-3 text-green-600">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-green-600">
       <span id="laneBadge" class="text-[10px] px-2 py-0.5 rounded border border-yellow-700 bg-yellow-950/40 text-yellow-400 font-bold">
         [👻 GHOST LANE]
       </span>
-      <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-1 rounded font-bold transition-colors">
+      <button id="vaultBtn" onclick="syncDesktopVault()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
+        [ 📁 SYNC VAULT ]
+      </button>
+      <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
         [ 🛡️ CONNECT NINTONDO ]
       </button>
-      <span>AIRWAVES: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
+      <span class="text-[10px] sm:text-xs">NET: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
     </div>
   </header>
 
-  <!-- LIVE CALL STATUS BAR -->
-  <div id="callControlBar" class="hidden border border-yellow-700 bg-yellow-950/20 p-2.5 rounded-lg mb-3 flex flex-wrap items-center justify-between text-xs font-mono">
+  <!-- LIVE CALL STATUS DOCK -->
+  <div id="callControlBar" class="flex-shrink-0 hidden border border-yellow-700 bg-yellow-950/20 p-2 rounded-lg mb-2 flex flex-wrap items-center justify-between text-xs font-mono">
     <div class="flex items-center gap-2">
-      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📡 RADAR DIALING:</span>
+      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📡 RADAR:</span>
       <span id="callPeerName" class="text-white font-bold">peer</span>
       <span id="radarCountdown" class="text-yellow-500 font-mono font-bold"></span>
       <span id="dspBadge" class="hidden text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: ACTIVE</span>
     </div>
-    <div class="flex items-center gap-2 mt-1 sm:mt-0">
-      <button id="muteBtn" onclick="toggleMute()" class="hidden px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
+    <div class="flex items-center gap-2">
+      <button id="muteBtn" onclick="toggleMute()" class="hidden px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
         [ 🎙️ MIC ON ]
       </button>
-      <button onclick="terminateCall(true)" class="px-2 py-1 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
-        [ ❌ CANCEL / HANGUP ]
+      <button onclick="terminateCall(true)" class="px-2 py-0.5 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
+        [ ❌ HANGUP ]
       </button>
     </div>
   </div>
 
-  <!-- TACTICAL TAB SELECTOR -->
-  <nav class="flex items-center gap-2 mb-3 text-xs border-b border-green-950 pb-2">
-    <button onclick="switchTab('feed')" id="tabBtn-feed" class="px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors">
+  <!-- FIXED TACTICAL TABS -->
+  <nav class="flex-shrink-0 flex items-center gap-2 mb-2 text-xs border-b border-green-950 pb-2 overflow-x-auto font-mono">
+    <button onclick="switchTab('feed')" id="tabBtn-feed" class="px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors whitespace-nowrap">
       [ 📜 FEED ]
     </button>
-    <button onclick="switchTab('contacts')" id="tabBtn-contacts" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors">
+    <button onclick="switchTab('contacts')" id="tabBtn-contacts" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
       [ 📖 CONTACTS (<span id="contactCount">0</span>) ]
     </button>
-    <button onclick="switchTab('scratchpad')" id="tabBtn-scratchpad" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors">
+    <button onclick="switchTab('phonebook')" id="tabBtn-phonebook" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
+      [ 📒 PHONEBOOK ]
+    </button>
+    <button onclick="switchTab('scratchpad')" id="tabBtn-scratchpad" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
       [ 📝 SCRATCHPAD ]
     </button>
-    <button onclick="switchTab('channels')" id="tabBtn-channels" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors">
-      [ 📡 CHANNELS (<span id="channelLabel">#LOBBY</span>) ]
+    <button onclick="switchTab('channels')" id="tabBtn-channels" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
+      [ 📡 ROOMS (<span id="channelLabel">#LOBBY</span>) ]
     </button>
   </nav>
 
-  <!-- TAB 1: TERMINAL FEED -->
-  <main id="tabContent-feed" class="flex-1 flex flex-col min-h-0">
-    <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pb-4 mb-2 font-mono pr-2">
-      <div class="text-green-500/80 mb-2">
-========================================================================<br>
-  COMM PROTOCOL // RELEASE v0.2.1 [STABLE PTT & PIPELINE]<br>
-  HOLD [PTT BUTTON] OR SPACEBAR TO CHIRP & TRANSMIT LIVE VOICE BURSTS.<br>
-========================================================================
-      </div>
-    </div>
-  </main>
-
-  <!-- TAB 2: CONTACTS DIRECTORY -->
-  <main id="tabContent-contacts" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
-    <div class="border border-green-900 p-4 rounded-xl bg-black mb-4">
-      <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider">Session Address Book (RAM Only)</h2>
-      <p class="text-xs text-zinc-500 mb-4">Active peers seen this session with 10-digit phone numbers and wallet badges.</p>
-      <div id="contactsList" class="space-y-2 text-xs">
-        <div class="text-zinc-600 italic">No peers detected yet this session.</div>
-      </div>
-    </div>
-  </main>
-
-  <!-- TAB 3: SCRATCHPAD NOTEBOOK -->
-  <main id="tabContent-scratchpad" class="flex-1 hidden flex-col min-h-0">
-    <div class="border border-green-900 p-4 rounded-xl bg-black flex-1 flex flex-col">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-xs font-bold text-white uppercase tracking-wider">Ephemeral Scratchpad // Volatile Memory</span>
-        <button onclick="wipeScratchpad()" class="text-xs bg-red-950 border border-red-700 text-red-400 px-2 py-0.5 rounded hover:bg-red-900 transition-colors">
-          [ 🗑 WIPE MEMORY ]
-        </button>
-      </div>
-      <textarea 
-        id="scratchpadInput" 
-        placeholder="Paste keys, write temporary notes, or draft transmissions here... Never saved to disk." 
-        class="flex-1 w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-green-300 font-mono text-xs focus:outline-none focus:border-green-500 resize-none leading-relaxed"
-      ></textarea>
-    </div>
-  </main>
-
-  <!-- TAB 4: CHANNELS (PUB-SUB SWARMS) -->
-  <main id="tabContent-channels" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
-    <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4">
-      <div>
-        <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider">Public Channel Swarms</h2>
-        <p class="text-xs text-zinc-500">PTT Chirps and text messages broadcast to all operators tuned in.</p>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div onclick="joinChannel('general')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
-          <div class="font-bold text-white text-xs mb-1">#general</div>
-          <div class="text-[10px] text-zinc-500">Open global broadcast channel.</div>
-        </div>
-        <div onclick="joinChannel('bellscoin')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
-          <div class="font-bold text-white text-xs mb-1">#bellscoin</div>
-          <div class="text-[10px] text-zinc-500">Bellscoin chain & miner discussions.</div>
-        </div>
-        <div onclick="joinChannel('cypherpunk')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
-          <div class="font-bold text-white text-xs mb-1">#cypherpunk</div>
-          <div class="text-[10px] text-zinc-500">P2P, cryptography, and protocols.</div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- BOTTOM TRANSMISSION DECK -->
-  <footer class="border-t border-green-900/60 pt-3 flex flex-col gap-2">
+  <!-- ======================================================== -->
+  <!-- 2. SCROLLABLE MIDDLE VIEWPORT                            -->
+  <!-- ======================================================== -->
+  <main class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
     
-    <!-- NEXTEL PUSH-TO-TALK DIRECT CONNECT BAR -->
+    <!-- TAB 1: TERMINAL FEED -->
+    <div id="tabContent-feed" class="flex-1 flex flex-col min-h-0">
+      <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pr-2 font-mono">
+        <div class="text-green-500/80 mb-2">
+========================================================================<br>
+  COMM PROTOCOL // RELEASE v0.2.4 [DESKTOP VAULT & YELLOW PAGES]<br>
+  STATE MEMORY: AUTO-SYNCED. CONVERSATIONS PRESERVED ACROSS SESSIONS.<br>
+========================================================================
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CONTACTS DIRECTORY -->
+    <div id="tabContent-contacts" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
+      <div class="border border-green-900 p-4 rounded-xl bg-black mb-4">
+        <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider font-mono">My Saved Contacts (Synced to Vault)</h2>
+        <p class="text-xs text-zinc-500 mb-4 font-mono">Operators you've connected with. Saved permanently in your desktop vault.</p>
+        <div id="contactsList" class="space-y-2 text-xs font-mono">
+          <div class="text-zinc-600 italic">No contacts saved yet. Sync your vault or chat to save.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: THE ON-CHAIN PHONEBOOK (YELLOW PAGES) -->
+    <div id="tabContent-phonebook" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
+      <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4 font-mono">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-yellow-400 uppercase tracking-wider">📒 NCOMM Universal Phonebook</h2>
+            <p class="text-xs text-zinc-500">Public registry of verified Bellscoin operators and call numbers.</p>
+          </div>
+          <button onclick="promptRegisterPhonebook()" class="px-3 py-1 bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-xs rounded transition-colors">
+            + REGISTER MY HANDLE
+          </button>
+        </div>
+
+        <!-- SEARCH INPUT -->
+        <input 
+          type="text" 
+          id="phonebookSearch" 
+          oninput="filterPhonebook()" 
+          placeholder="Filter by Handle (ncryptd), Phone (482-190-4271), or Address (bel1q...)..." 
+          class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-yellow-500"
+        >
+
+        <!-- DIRECTORY LISTINGS -->
+        <div id="phonebookEntries" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SCRATCHPAD NOTEBOOK -->
+    <div id="tabContent-scratchpad" class="flex-1 hidden flex-col min-h-0">
+      <div class="border border-green-900 p-4 rounded-xl bg-black flex-1 flex flex-col font-mono">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-white uppercase tracking-wider">Desktop Vault Scratchpad</span>
+          <button onclick="wipeScratchpad()" class="text-xs bg-red-950 border border-red-700 text-red-400 px-2 py-0.5 rounded hover:bg-red-900 transition-colors">
+            [ 🗑 WIPE MEMORY ]
+          </button>
+        </div>
+        <textarea 
+          id="scratchpadInput" 
+          oninput="saveScratchpadDebounced()"
+          placeholder="Write temporary notes, draft messages, or paste keys here... Auto-saved to your desktop vault." 
+          class="flex-1 w-full bg-zinc-950 border border-zinc-800 rounded p-3 text-green-300 font-mono text-xs focus:outline-none focus:border-green-500 resize-none leading-relaxed"
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 5: CHANNELS & PRIVATE ROOMS -->
+    <div id="tabContent-channels" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
+      <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4 font-mono">
+        <div>
+          <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider">Public Swarms & Secret Rooms</h2>
+          <p class="text-xs text-zinc-500">Tune into open frequencies or create a private encrypted room with room admin powers.</p>
+        </div>
+
+        <!-- CREATE PRIVATE ROOM -->
+        <div class="border border-yellow-700/60 bg-yellow-950/20 p-3 rounded-lg flex flex-col sm:flex-row gap-2">
+          <input type="text" id="roomNameInput" placeholder="Room Name (e.g. bunker)" class="flex-1 bg-black border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 font-mono">
+          <input type="password" id="roomPassInput" placeholder="Password (Optional)" class="flex-1 bg-black border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 font-mono">
+          <button onclick="joinCustomRoom()" class="px-4 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-xs rounded transition-colors whitespace-nowrap font-mono">
+            [ 🔒 ENTER / CREATE ROOM ]
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+          <div onclick="joinChannel('general')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
+            <div class="font-bold text-white text-xs mb-1">#general</div>
+            <div class="text-[10px] text-zinc-500">Open global broadcast channel.</div>
+          </div>
+          <div onclick="joinChannel('bellscoin')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
+            <div class="font-bold text-white text-xs mb-1">#bellscoin</div>
+            <div class="text-[10px] text-zinc-500">Bellscoin chain & miner discussions.</div>
+          </div>
+          <div onclick="joinChannel('cypherpunk')" class="border border-green-800 p-3 rounded-lg bg-zinc-950 cursor-pointer hover:border-green-400 transition-colors">
+            <div class="font-bold text-white text-xs mb-1">#cypherpunk</div>
+            <div class="text-[10px] text-zinc-500">P2P cryptography & protocols.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- 3. PERMANENTLY FIXED BOTTOM TRANSMITTER                  -->
+  <!-- ======================================================== -->
+  <footer class="flex-shrink-0 border-t border-green-900/60 pt-2.5 mt-2 flex flex-col gap-2 bg-[#030303]">
+    
+    <!-- NEXTEL PUSH-TO-TALK BAR -->
     <div class="flex items-center gap-2">
       <button 
         id="pttBtn"
@@ -168,26 +219,26 @@ css: tailwind
         onmouseup="stopPttRecording(event)"
         ontouchstart="startPttRecording(event)" 
         ontouchend="stopPttRecording(event)"
-        class="w-full sm:w-auto px-6 py-2.5 bg-green-950 hover:bg-green-900 active:bg-green-600 active:text-black border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2"
+        class="w-full sm:w-auto px-5 py-2 bg-green-950 hover:bg-green-900 active:bg-green-600 active:text-black border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2"
       >
-        <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
+        <span class="w-2 h-2 rounded-full bg-green-500 animate-ping"></span>
         <span id="pttBtnLabel">[ 📻 HOLD TO TALK / CHIRP ]</span>
       </button>
       <div class="text-[10px] text-green-700 font-mono hidden sm:inline leading-tight">
-        Nextel PTT active.<br>Hold button or Spacebar to transmit audio burst.
+        Nextel PTT active. Hold button or Spacebar to chirp current room.
       </div>
     </div>
 
     <!-- COMMAND INPUT PROMPT -->
     <div class="flex items-center gap-2">
-      <span id="promptLabel" class="text-green-500 font-bold select-none whitespace-nowrap text-sm">COMM &gt;</span>
+      <span id="promptLabel" class="text-green-500 font-bold select-none whitespace-nowrap text-xs sm:text-sm font-mono">COMM &gt;</span>
       <input 
         type="text" 
         id="cmdInput" 
         autocomplete="off" 
         autofocus 
         placeholder="Type message, /call <id>, /pay <amount>, or /help..." 
-        class="flex-1 bg-transparent border-0 outline-none text-green-300 placeholder-green-900 font-mono text-sm caret-green-400"
+        class="flex-1 bg-transparent border-0 outline-none text-green-300 placeholder-green-900 font-mono text-xs sm:text-sm caret-green-400"
         onkeydown="handleKeyNavigation(event)"
       >
       <span class="cursor"></span>
@@ -197,14 +248,39 @@ css: tailwind
   <audio id="remoteAudioStream" autoplay playsinline></audio>
 
   <script>
-    // --- STABLE BROKER CARRIER ---
     const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
 
-    // --- APP STATE ---
+    // --- VAULT & PERSISTENCE STATE ---
+    let vaultFileHandle = null;
+    let vaultData = {
+      ghostSeed: null,
+      ghostId: null,
+      ghostPhone: null,
+      contacts: {},
+      scratchpad: "",
+      chatHistory: {} // Rolling 50-message FIFO buffer per topic
+    };
+
+    // Public Phonebook Registry
+    let phonebookDirectory = [
+      { handle: "NCRYPTD", phone: "482-190-4271", address: "bel1qu077yqduxsu8gwrstwrer4sgffckxxv859ca5x", bio: "Creator of NWEB & NCOMM Protocol" },
+      { handle: "BELLS_RADIO", phone: "104-200-0001", address: "bel1q9radio999scryptbroadcastinghubxx01", bio: "Pirate Radio Broadcast Frequency (104.2 FM)" }
+    ];
+
+    // App State
     let myAddress = null;
     let myPhoneNumber = null;
     let myHandle = null;
     let isGhost = true;
+
+    // Room Admin State
+    let isRoomAdmin = false;
+    let currentRoomAdmin = null;
+    let roomMutedPeers = new Set();
+    let isSecretRoom = false;
+    let activeChannel = "general";
+    let activeChatTarget = null;
+    let sessionContacts = new Map();
 
     let gossipClient = null;
     let peerConnection = null;
@@ -213,20 +289,13 @@ css: tailwind
     let activeCallPeer = null;
     let isMicMuted = false;
     let ringtoneInterval = null;
-
-    // 60s Watchdog Radar
     let callCountdownInterval = null;
     let callTimeRemaining = 60;
 
-    // Nextel PTT State
+    // PTT State
     let pttMediaRecorder = null;
     let pttAudioChunks = [];
     let isPttRecording = false;
-
-    // Ephemeral state
-    let activeChannel = "general";
-    let activeChatTarget = null;
-    let sessionContacts = new Map();
 
     // CLI History
     let cmdHistory = [];
@@ -238,7 +307,9 @@ css: tailwind
     const pulseDot = document.getElementById('pulseDot');
     const promptLabel = document.getElementById('promptLabel');
     const laneBadge = document.getElementById('laneBadge');
+    const adminBadge = document.getElementById('adminBadge');
     const walletBtn = document.getElementById('walletBtn');
+    const vaultBtn = document.getElementById('vaultBtn');
     const callControlBar = document.getElementById('callControlBar');
     const callStateLabel = document.getElementById('callStateLabel');
     const callPeerName = document.getElementById('callPeerName');
@@ -282,7 +353,132 @@ css: tailwind
       });
     };
 
-    // --- SYNTHESIZED AUDIO CHIMES & NEXTEL CHIRP ENGINE ---
+    // --- 1. DESKTOP VAULT SYNC & ROLLING CHAT MEMORY ---
+    async function syncDesktopVault() {
+      if ('showSaveFilePicker' in window) {
+        try {
+          vaultFileHandle = await window.showSaveFilePicker({
+            suggestedName: 'ncomm-vault.json',
+            types: [{ description: 'NCOMM State Vault', accept: { 'application/json': ['.json'] } }]
+          });
+          await saveVaultToDisk();
+          vaultBtn.innerText = "[ 📁 VAULT SYNCED ✅ ]";
+          vaultBtn.className = "border border-green-500 bg-green-950 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
+          log("Desktop Vault linked! Changes now auto-sync to your desktop file in real time.", "system");
+        } catch (e) {
+          log("Desktop file sync cancelled or not permitted.", "system");
+        }
+      } else {
+        // Fallback: download JSON file directly
+        const blob = new Blob([JSON.stringify(vaultData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ncomm-vault.json';
+        a.click();
+        log("Vault downloaded to your computer.", "system");
+      }
+    }
+
+    async function saveVaultToDisk() {
+      // Keep in localStorage as backup
+      localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
+
+      if (vaultFileHandle) {
+        try {
+          const writable = await vaultFileHandle.createWritable();
+          await writable.write(JSON.stringify(vaultData, null, 2));
+          await writable.close();
+        } catch (e) {
+          console.error("Auto-sync write error:", e);
+        }
+      }
+    }
+
+    function recordChatMessage(topicKey, messageRecord) {
+      if (!vaultData.chatHistory[topicKey]) {
+        vaultData.chatHistory[topicKey] = [];
+      }
+      const history = vaultData.chatHistory[topicKey];
+      history.push(messageRecord);
+      // Keep strictly to 50 messages per topic (FIFO buffer)
+      if (history.length > 50) history.shift();
+      saveVaultToDisk();
+    }
+
+    function renderSavedChatHistory(topicKey) {
+      term.innerHTML = `<div class="text-green-500/80 mb-2">========================================================================<br>  COMM CONVERSATION MEMORY: ${escapeHtml(topicKey)}<br>========================================================================</div>`;
+      const history = vaultData.chatHistory[topicKey] || [];
+      history.forEach(m => {
+        if (m.type === "self") {
+          log(`[YOU]: ${escapeHtml(m.text)}`, "self");
+        } else {
+          log(`[${m.from}]: ${escapeHtml(m.text)}`, "peer");
+        }
+      });
+      term.scrollTop = term.scrollHeight;
+    }
+
+    // --- 2. PUBLIC PHONEBOOK (YELLOW PAGES) ---
+    function renderPhonebookUI() {
+      const container = document.getElementById('phonebookEntries');
+      const search = document.getElementById('phonebookSearch').value.toLowerCase().trim();
+      container.innerHTML = "";
+
+      const filtered = phonebookDirectory.filter(e => 
+        e.handle.toLowerCase().includes(search) || 
+        e.phone.includes(search) || 
+        e.address.toLowerCase().includes(search)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-zinc-600 italic">No operators matching query.</div>`;
+        return;
+      }
+
+      filtered.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = "flex flex-wrap items-center justify-between border border-zinc-800 p-3 rounded-lg bg-zinc-950 gap-2";
+        row.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-sm">${entry.handle}</span>
+              <span class="text-yellow-400 font-mono text-xs font-bold">📞 ${entry.phone}</span>
+              <span class="text-[9px] bg-green-950 border border-green-600 text-green-300 px-1 rounded">VERIFIED</span>
+            </div>
+            <div class="text-[10px] text-zinc-400 font-mono mt-0.5 truncate max-w-xs sm:max-w-md">${entry.address}</div>
+            <div class="text-[11px] text-zinc-500 italic mt-0.5">${escapeHtml(entry.bio)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="quickMsg('${entry.handle}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 MSG ]</button>
+            <button onclick="quickCall('${entry.phone}')" class="px-2 py-1 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded font-bold hover:bg-yellow-800">[ 📞 CALL ]</button>
+            <button onclick="quickPay('${entry.address}')" class="px-2 py-1 bg-yellow-500/20 border border-yellow-600 text-yellow-400 rounded font-bold hover:bg-yellow-500/40">[ 💰 TIP ]</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function filterPhonebook() {
+      renderPhonebookUI();
+    }
+
+    function promptRegisterPhonebook() {
+      const handle = prompt("Enter your public Handle (e.g. SatoshiMiner):", myHandle || "");
+      if (!handle || !handle.trim()) return;
+      const bio = prompt("Enter short bio / status (e.g. Scrypt Miner):", "Bellscoin Operator");
+
+      phonebookDirectory.unshift({
+        handle: handle.trim().toUpperCase(),
+        phone: myPhoneNumber,
+        address: myAddress,
+        bio: bio ? bio.trim() : "Operator"
+      });
+
+      renderPhonebookUI();
+      log(`Registered <b>${handle}</b> in your local Phonebook deck!`, "system");
+    }
+
+    // --- SYNTHESIZED AUDIO CHIMES ---
     function playChime(type) {
       try {
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -353,22 +549,25 @@ css: tailwind
       }
     }
 
-    // --- NEXTEL PTT RECORDER (WITH COMPATIBILITY GUARDS) ---
+    // --- NEXTEL PUSH-TO-TALK ENGINE ---
     async function startPttRecording(e) {
       if (e && e.type === 'touchstart') e.preventDefault();
       if (isPttRecording) return;
-      isPttRecording = true;
+      if (roomMutedPeers.has(myAddress)) {
+        log("You have been muted by the Room Admin.", "error");
+        return;
+      }
 
+      isPttRecording = true;
       playChime("nextel_chirp");
       pttBtnLabel.innerText = "[ 🔴 TRANSMITTING LIVE... ]";
-      pttBtn.className = "w-full sm:w-auto px-6 py-2.5 bg-red-600 text-black border-2 border-red-400 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
+      pttBtn.className = "w-full sm:w-auto px-5 py-2 bg-red-600 text-black border-2 border-red-400 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
 
       try {
         if (!rawMicStream) {
           rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         }
 
-        // Determine supported audio container
         let mime = 'audio/webm';
         if (typeof MediaRecorder.isTypeSupported === 'function') {
           if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
@@ -394,7 +593,7 @@ css: tailwind
 
         pttMediaRecorder.start();
       } catch (err) {
-        log(`PTT Mic Access Denied: ${err.message}`, "error");
+        log(`PTT Access Denied: ${err.message}`, "error");
         stopPttRecording();
       }
     }
@@ -405,7 +604,7 @@ css: tailwind
       isPttRecording = false;
 
       pttBtnLabel.innerText = "[ 📻 HOLD TO TALK / CHIRP ]";
-      pttBtn.className = "w-full sm:w-auto px-6 py-2.5 bg-green-950 hover:bg-green-900 border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
+      pttBtn.className = "w-full sm:w-auto px-5 py-2 bg-green-950 hover:bg-green-900 border-2 border-green-500 text-green-300 font-bold rounded-lg text-xs uppercase tracking-widest font-mono shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all select-none cursor-pointer flex items-center justify-center gap-2";
 
       if (pttMediaRecorder && pttMediaRecorder.state !== 'inactive') {
         pttMediaRecorder.stop();
@@ -426,7 +625,7 @@ css: tailwind
         else if (target.startsWith("bel1") || target.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${target}`;
         else targetTopic = `ncomm/handle/${target.toLowerCase()}`;
       } else {
-        targetTopic = `ncomm/channel/${activeChannel}`;
+        targetTopic = isSecretRoom ? `ncomm/room/${activeChannel}` : `ncomm/channel/${activeChannel}`;
       }
 
       const payload = {
@@ -437,32 +636,37 @@ css: tailwind
         lane: isGhost ? "GHOST" : "VERIFIED",
         audio: base64Audio,
         channel: activeChannel,
+        isSecret: isSecretRoom,
         timestamp: Date.now()
       };
 
       gossipClient.publish(targetTopic, JSON.stringify(payload));
-      log(`[📻 PTT CHIRP TRANSMITTED ──► ${target || '#' + activeChannel}]`, "self");
+      log(`[📻 PTT CHIRP TRANSMITTED ──► ${target || (isSecretRoom ? '🔒 ' : '#') + activeChannel}]`, "self");
     }
 
     function playIncomingPttBurst(packet) {
+      if (roomMutedPeers.has(packet.from)) return;
+
       playChime("nextel_chirp");
       const audio = new Audio(packet.audio);
-      audio.play().catch(e => console.log("PTT playback unmuted:", e));
+      audio.play().catch(e => console.log("PTT unmuted:", e));
 
       const senderDisplay = packet.handle ? `<b>${packet.handle}</b> (${packet.from})` : packet.from;
+      const roomTag = packet.isSecret ? `[🔒 ROOM: ${packet.channel}]` : `[#${packet.channel}]`;
       log(`
         <div class="border border-green-700 bg-green-950/60 p-2.5 rounded my-1 text-xs font-mono flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="text-green-400 font-bold">📻 PTT CHIRP FROM:</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-green-400 font-bold">📻 INCOMING PTT FROM:</span>
             <span class="text-white">${senderDisplay}</span>
             <span class="text-yellow-400 font-mono">(${packet.phone || 'NO PHONE'})</span>
+            <span class="text-zinc-400 font-bold">${roomTag}</span>
           </div>
           <button onclick="quickMsg('${packet.handle || packet.from}')" class="px-2 py-0.5 bg-black border border-green-600 rounded text-green-300 font-bold hover:bg-green-900">[REPLY]</button>
         </div>
       `, "peer");
     }
 
-    // --- 10-DIGIT PHONE DERIVATION ---
+    // --- 10-DIGIT DETERMINISTIC PHONE DERIVATION ---
     async function deriveTenDigitPhone(identifier) {
       const encoder = new TextEncoder();
       const data = encoder.encode("NCOMM-10DIGIT-SEED:" + identifier);
@@ -477,49 +681,64 @@ css: tailwind
 
     // --- 1. TABS SYSTEM ---
     function switchTab(tabId) {
-      const tabs = ['feed', 'contacts', 'scratchpad', 'channels'];
+      const tabs = ['feed', 'contacts', 'phonebook', 'scratchpad', 'channels'];
       tabs.forEach(t => {
         document.getElementById(`tabContent-${t}`).classList.add('hidden');
-        document.getElementById(`tabBtn-${t}`).className = "px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors";
+        document.getElementById(`tabBtn-${t}`).className = "px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap";
       });
       document.getElementById(`tabContent-${tabId}`).classList.remove('hidden');
-      document.getElementById(`tabBtn-${tabId}`).className = "px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors";
+      document.getElementById(`tabBtn-${tabId}`).className = "px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors whitespace-nowrap";
 
       if (tabId === 'feed') {
         input.focus();
         term.scrollTop = term.scrollHeight;
+      } else if (tabId === 'phonebook') {
+        renderPhonebookUI();
       }
     }
 
     function wipeScratchpad() {
       if (confirm("Wipe scratchpad memory completely?")) {
         document.getElementById('scratchpadInput').value = "";
-        log("Scratchpad RAM purged.", "system");
+        vaultData.scratchpad = "";
+        saveVaultToDisk();
+        log("Scratchpad purged.", "system");
       }
     }
 
-    // --- 2. CONTACTS DIRECTORY ---
+    let scratchpadTimer = null;
+    function saveScratchpadDebounced() {
+      clearTimeout(scratchpadTimer);
+      scratchpadTimer = setTimeout(() => {
+        vaultData.scratchpad = document.getElementById('scratchpadInput').value;
+        saveVaultToDisk();
+      }, 500);
+    }
+
+    // --- 2. CONTACTS DIRECTORY WITH ROLLING HISTORY ---
     function registerPeerContact(peerId, phoneNum, laneType, handle) {
-      if (!sessionContacts.has(peerId) && peerId !== myAddress) {
-        sessionContacts.set(peerId, { 
+      if (peerId !== myAddress) {
+        vaultData.contacts[peerId] = { 
           lastSeen: Date.now(), 
           phone: phoneNum || "UNKNOWN", 
           lane: laneType || "GHOST",
           handle: handle || null
-        });
-        contactCount.innerText = sessionContacts.size;
+        };
+        contactCount.innerText = Object.keys(vaultData.contacts).length;
+        saveVaultToDisk();
         updateContactsUI();
       }
     }
 
     function updateContactsUI() {
       const list = document.getElementById('contactsList');
-      if (sessionContacts.size === 0) {
-        list.innerHTML = `<div class="text-zinc-600 italic">No peers detected yet this session.</div>`;
+      const contacts = Object.entries(vaultData.contacts);
+      if (contacts.length === 0) {
+        list.innerHTML = `<div class="text-zinc-600 italic">No contacts saved yet. Sync your vault or chat to save.</div>`;
         return;
       }
       list.innerHTML = "";
-      sessionContacts.forEach((data, id) => {
+      contacts.forEach(([id, data]) => {
         const row = document.createElement('div');
         row.className = "flex flex-wrap items-center justify-between border border-zinc-800 p-2.5 rounded bg-zinc-950 gap-2";
         
@@ -530,15 +749,25 @@ css: tailwind
 
         const nameDisplay = data.handle ? `<b>${data.handle}</b> (${id})` : id;
 
+        let adminButtons = "";
+        if (isRoomAdmin && id !== myAddress) {
+          const isMuted = roomMutedPeers.has(id);
+          adminButtons = `
+            <button onclick="adminAction('${id}', '${isMuted ? 'UNMUTE' : 'MUTE'}')" class="px-1.5 py-0.5 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded text-[10px] font-bold">[${isMuted ? 'UNMUTE' : 'MUTE'}]</button>
+            <button onclick="adminAction('${id}', 'KICK')" class="px-1.5 py-0.5 bg-red-950 border border-red-700 text-red-400 rounded text-[10px] font-bold">[KICK]</button>
+          `;
+        }
+
         row.innerHTML = `
           <div>
             <div class="font-bold text-white text-xs">${nameDisplay}</div>
             <div class="text-green-500 font-mono text-[11px] font-bold">📞 ${data.phone} ${badge}</div>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="quickMsg('${data.handle || id}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 MSG ]</button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="quickMsg('${data.handle || id}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 CHAT ]</button>
             <button onclick="quickCall('${data.phone || id}')" class="px-2 py-1 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded font-bold hover:bg-yellow-800">[ 📞 CALL ]</button>
             <button onclick="quickPay('${id}')" class="px-2 py-1 bg-yellow-500/20 border border-yellow-600 text-yellow-400 rounded font-bold hover:bg-yellow-500/40">[ 💰 PAY ]</button>
+            ${adminButtons}
           </div>
         `;
         list.appendChild(row);
@@ -549,9 +778,10 @@ css: tailwind
       activeChatTarget = target;
       switchTab('feed');
       updatePrompt();
+      renderSavedChatHistory(target);
       input.value = "";
       input.focus();
-      log(`Chat locked to <b>${target}</b>. Type message or hold PTT to talk:`, "system");
+      log(`Chat locked to <b>${target}</b>. Showing conversation history:`, "system");
     };
 
     window.quickCall = function(target) {
@@ -566,12 +796,26 @@ css: tailwind
       log(`Ready to send Bellscoin to <b>${target}</b>:`, "system");
     };
 
-    // --- 3. IDENTITY BOOT ---
+    // --- 3. IDENTITY BOOT & VAULT HYDRATION ---
     async function bootGhostMode() {
-      const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(3)))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
-      
-      myAddress = `ghost_${randomHex}`;
+      // 1. Try restoring from local vault memory
+      const cached = localStorage.getItem('ncomm_local_vault');
+      if (cached) {
+        try {
+          vaultData = JSON.parse(cached);
+          document.getElementById('scratchpadInput').value = vaultData.scratchpad || "";
+          contactCount.innerText = Object.keys(vaultData.contacts || {}).length;
+        } catch (e) {}
+      }
+
+      // Generate or restore persistent Ghost Seed
+      if (!vaultData.ghostSeed) {
+        vaultData.ghostSeed = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+        saveVaultToDisk();
+      }
+
+      myAddress = `ghost_${vaultData.ghostSeed.slice(0, 6)}`;
       isGhost = true;
       myHandle = null;
       myPhoneNumber = await deriveTenDigitPhone(myAddress);
@@ -580,13 +824,13 @@ css: tailwind
       laneBadge.className = "text-[10px] px-2 py-0.5 rounded border border-yellow-700 bg-yellow-950/40 text-yellow-400 font-bold";
       
       walletBtn.innerText = "[ 🛡️ CONNECT NINTONDO ]";
-      walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-1 rounded font-bold transition-colors";
+      walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors";
 
       updatePrompt();
+      updateContactsUI();
 
       log(`<b>YOUR 10-DIGIT NCOMM PHONE #:</b> <span onclick="window.copyText('${myPhoneNumber}')" class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900" title="Click to copy">${myPhoneNumber}</span>`, "system");
-      log(`Session Burner ID: <span onclick="window.copyText('${myAddress}')" class="text-white font-mono cursor-pointer underline">${myAddress}</span> (Click to copy)`, "system");
-      log(`Hold Spacebar or [PTT BUTTON] to transmit live Nextel chirps.`, "system");
+      log(`Persistent Ghost ID: <span onclick="window.copyText('${myAddress}')" class="text-white font-mono cursor-pointer underline">${myAddress}</span> (Saved in Vault)`, "system");
 
       connectGossipAirwaves();
     }
@@ -626,7 +870,7 @@ css: tailwind
 
           const short = myAddress.slice(0, 6) + "..." + myAddress.slice(-4);
           walletBtn.innerText = myHandle ? `[ 🛡️ ${myHandle} ]` : `[ 🛡️ ${short} ]`;
-          walletBtn.className = "border border-green-500 bg-green-900 text-white px-2.5 py-1 rounded font-bold";
+          walletBtn.className = "border border-green-500 bg-green-900 text-white px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
 
           log("==================================================", "system");
           log(`>>> IDENTITY VERIFIED BY BELLSCOIN BLOCKCHAIN <<<`, "system");
@@ -651,7 +895,8 @@ css: tailwind
       if (activeChatTarget) {
         promptLabel.innerText = `COMM [DM: ${activeChatTarget}] >`;
       } else {
-        promptLabel.innerText = `COMM [${activeChannel ? '#' + activeChannel : 'LOBBY'}] >`;
+        const prefix = isSecretRoom ? '🔒 ' : '#';
+        promptLabel.innerText = `COMM [${prefix}${activeChannel}] >`;
       }
     }
 
@@ -659,7 +904,7 @@ css: tailwind
     function connectGossipAirwaves() {
       if (gossipClient) gossipClient.end();
 
-      log(`Tuning antenna to public airwaves: ${BROKER_URL}...`, "system");
+      log(`Tuning antenna to carrier: ${BROKER_URL}...`, "system");
 
       gossipClient = mqtt.connect(BROKER_URL, {
         clientId: 'ncomm_' + Math.random().toString(16).substring(2, 10),
@@ -694,25 +939,105 @@ css: tailwind
     }
 
     function joinChannel(chanName, silent = false) {
-      if (activeChannel && gossipClient && gossipClient.connected) {
-        gossipClient.unsubscribe(`ncomm/channel/${activeChannel}`);
+      if (activeChannel && gossipClient) {
+        const oldTopic = isSecretRoom ? `ncomm/room/${activeChannel}` : `ncomm/channel/${activeChannel}`;
+        gossipClient.unsubscribe(oldTopic);
       }
       activeChannel = chanName.toLowerCase();
+      isSecretRoom = false;
+      isRoomAdmin = false;
+      currentRoomAdmin = null;
+      roomMutedPeers.clear();
+      adminBadge.classList.add('hidden');
+
       channelLabel.innerText = `#${activeChannel}`;
       activeChatTarget = null;
       updatePrompt();
 
       if (gossipClient && gossipClient.connected) {
         gossipClient.subscribe(`ncomm/channel/${activeChannel}`, () => {
-          if (!silent) log(`Tuned to channel: <strong class="text-white">#${activeChannel}</strong>. PTT bursts broadcast here.`, "system");
+          if (!silent) log(`Tuned to channel: <strong class="text-white">#${activeChannel}</strong>. Group PTT active.`, "system");
+          renderSavedChatHistory(`#${activeChannel}`);
           switchTab('feed');
         });
       }
     }
 
+    async function joinCustomRoom() {
+      const roomName = document.getElementById('roomNameInput').value.trim();
+      const roomPass = document.getElementById('roomPassInput').value.trim();
+
+      if (!roomName) {
+        alert("Enter a room name.");
+        return;
+      }
+
+      const encoder = new TextEncoder();
+      const rawSecret = `${roomName.toLowerCase()}:${roomPass}`;
+      const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(rawSecret));
+      const hashHex = Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+      if (activeChannel && gossipClient) {
+        const oldTopic = isSecretRoom ? `ncomm/room/${activeChannel}` : `ncomm/channel/${activeChannel}`;
+        gossipClient.unsubscribe(oldTopic);
+      }
+
+      activeChannel = hashHex;
+      isSecretRoom = true;
+      isRoomAdmin = true;
+      currentRoomAdmin = myAddress;
+      roomMutedPeers.clear();
+      adminBadge.classList.remove('hidden');
+
+      channelLabel.innerText = `🔒 ${roomName}`;
+      activeChatTarget = null;
+      updatePrompt();
+
+      if (gossipClient && gossipClient.connected) {
+        gossipClient.subscribe(`ncomm/room/${activeChannel}`, () => {
+          log("==================================================", "system");
+          log(`>>> ENTERED SECRET ENCRYPTED ROOM: <b>${roomName}</b> <<<`, "system");
+          log(`You are the 👑 <b>ROOM ADMIN</b>. You can kick or mute operators in this room.`, "system");
+          log("==================================================", "system");
+
+          gossipClient.publish(`ncomm/room/${activeChannel}`, JSON.stringify({
+            type: "ROOM_ADMIN_SYNC",
+            admin: myAddress,
+            room: activeChannel
+          }));
+
+          renderSavedChatHistory(`🔒 ${roomName}`);
+          switchTab('feed');
+        });
+      }
+    }
+
+    window.adminAction = function(targetId, action) {
+      if (!isRoomAdmin) {
+        log("Only Room Admin can execute moderation directives.", "error");
+        return;
+      }
+
+      if (action === "MUTE") roomMutedPeers.add(targetId);
+      else if (action === "UNMUTE") roomMutedPeers.delete(targetId);
+
+      gossipClient.publish(`ncomm/room/${activeChannel}`, JSON.stringify({
+        type: "ROOM_ADMIN_DIRECTIVE",
+        admin: myAddress,
+        target: targetId,
+        action: action,
+        room: activeChannel
+      }));
+
+      updateContactsUI();
+    };
+
     // --- 5. TRANSMISSIONS ---
     async function handleIncomingTransmission(topic, packet) {
       registerPeerContact(packet.from, packet.phone, packet.lane, packet.handle);
+
+      if (roomMutedPeers.has(packet.from) && packet.type !== "ROOM_ADMIN_DIRECTIVE") return;
 
       const isSenderVerified = packet.lane === "VERIFIED" || packet.from.startsWith("bel1");
       const laneTag = isSenderVerified 
@@ -721,11 +1046,38 @@ css: tailwind
 
       const senderDisplay = packet.handle ? `<b>${packet.handle}</b> (${packet.from})` : packet.from;
 
-      if (packet.type === "PTT_BURST") {
+      if (packet.type === "ROOM_ADMIN_DIRECTIVE") {
+        if (packet.admin === currentRoomAdmin) {
+          if (packet.action === "KICK" && packet.target === myAddress) {
+            log(`[🚨 ROOM DIRECTIVE] You were kicked from the room by the Admin!`, "error");
+            joinChannel('general');
+            return;
+          } else if (packet.action === "MUTE" && packet.target === myAddress) {
+            log(`[🚨 ROOM DIRECTIVE] You were muted by the Room Admin!`, "error");
+          } else if (packet.action === "MUTE") {
+            roomMutedPeers.add(packet.target);
+            updateContactsUI();
+          } else if (packet.action === "UNMUTE") {
+            roomMutedPeers.delete(packet.target);
+            updateContactsUI();
+          }
+        }
+      }
+      else if (packet.type === "ROOM_ADMIN_SYNC") {
+        if (packet.admin !== myAddress) {
+          currentRoomAdmin = packet.admin;
+          isRoomAdmin = false;
+          adminBadge.classList.add('hidden');
+          updateContactsUI();
+        }
+      }
+      else if (packet.type === "PTT_BURST") {
         playIncomingPttBurst(packet);
       }
       else if (packet.type === "CHAT") {
         playChime("message");
+        recordChatMessage(packet.from, { from: senderDisplay, text: packet.text, timestamp: packet.timestamp });
+
         const quickActions = `
           <span class="inline-flex gap-1 ml-2 select-none">
             <span onclick="window.quickMsg('${packet.handle || packet.from}')" class="cursor-pointer text-[10px] bg-green-950 border border-green-700 px-1.5 py-0.5 rounded text-green-300 hover:bg-green-800">[MSG]</span>
@@ -748,14 +1100,16 @@ css: tailwind
       }
       else if (packet.type === "CHANNEL_MSG") {
         playChime("message");
+        const roomKey = packet.isSecret ? `🔒 ${activeChannel}` : `#${packet.channel}`;
+        recordChatMessage(roomKey, { from: senderDisplay, text: packet.text, timestamp: packet.timestamp });
+
         const quickActions = `
           <span class="inline-flex gap-1 ml-2 select-none">
             <span onclick="window.quickMsg('${packet.handle || packet.from}')" class="cursor-pointer text-[10px] bg-green-950 border border-green-700 px-1 rounded text-green-300 hover:bg-green-800">[MSG]</span>
           </span>
         `;
-        log(`[#${packet.channel} | ${senderDisplay}] ${laneTag}${quickActions}: <span class="text-white font-normal">${escapeHtml(packet.text)}</span>`, "system");
+        log(`[${roomKey} | ${senderDisplay}] ${laneTag}${quickActions}: <span class="text-white font-normal">${escapeHtml(packet.text)}</span>`, "system");
       }
-      // PRE-FLIGHT HANDSHAKE
       else if (packet.type === "PREFLIGHT_PING") {
         gossipClient.publish(`ncomm/mailbox/${packet.from}`, JSON.stringify({
           type: "PREFLIGHT_PONG",
@@ -766,7 +1120,7 @@ css: tailwind
       }
       else if (packet.type === "PREFLIGHT_PONG") {
         if (activeCallPeer) {
-          log(`Pre-flight ping confirmed: <b>${senderDisplay}</b> is awake. Punching WebRTC hole...`, "system");
+          log(`Pre-flight confirmed: <b>${senderDisplay}</b> is awake. Engaging WebRTC hardline...`, "system");
           launchWebRtcCallExecution();
         }
       }
@@ -787,7 +1141,7 @@ css: tailwind
         stopRingtone();
         clearCallWatchdog();
         if (peerConnection && peerConnection.signalingState !== "closed") {
-          log(`Received Answer token! Engaging 64kbps HD audio hardline...`, "system");
+          log(`Received Answer token! Hardline locked.`, "system");
           peerConnection.setRemoteDescription(new RTCSessionDescription(packet.answer));
         }
       }
@@ -806,13 +1160,9 @@ css: tailwind
       const cleanTarget = target.trim();
       let targetTopic = "";
 
-      if (/^\d{3}-\d{3}-\d{4}$/.test(cleanTarget)) {
-        targetTopic = `ncomm/phone/${cleanTarget}`;
-      } else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("ghost_")) {
-        targetTopic = `ncomm/mailbox/${cleanTarget}`;
-      } else {
-        targetTopic = `ncomm/handle/${cleanTarget.toLowerCase()}`;
-      }
+      if (/^\d{3}-\d{3}-\d{4}$/.test(cleanTarget)) targetTopic = `ncomm/phone/${cleanTarget}`;
+      else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${cleanTarget}`;
+      else targetTopic = `ncomm/handle/${cleanTarget.toLowerCase()}`;
 
       const payload = {
         type: "CHAT",
@@ -825,19 +1175,22 @@ css: tailwind
       };
 
       gossipClient.publish(targetTopic, JSON.stringify(payload));
+      recordChatMessage(cleanTarget, { from: "YOU", text: text, timestamp: Date.now(), type: "self" });
       log(`[TO ${cleanTarget}]: ${escapeHtml(text)}`, "self");
       registerPeerContact(cleanTarget, "UNKNOWN", "UNKNOWN", null);
     }
 
     function sendChannelMessage(channel, text) {
-      if (!gossipClient || !gossipClient.connected) {
-        log("Airwaves offline. Cannot broadcast message.", "error");
+      if (!gossipClient || !gossipClient.connected) return;
+      if (roomMutedPeers.has(myAddress)) {
+        log("You are muted in this room by the Admin.", "error");
         return;
       }
 
       const payload = {
         type: "CHANNEL_MSG",
         channel: channel,
+        isSecret: isSecretRoom,
         from: myAddress,
         phone: myPhoneNumber,
         handle: myHandle,
@@ -846,8 +1199,12 @@ css: tailwind
         timestamp: Date.now()
       };
 
-      gossipClient.publish(`ncomm/channel/${channel}`, JSON.stringify(payload));
-      log(`[YOU in #${channel}]: ${escapeHtml(text)}`, "self");
+      const targetTopic = isSecretRoom ? `ncomm/room/${channel}` : `ncomm/channel/${channel}`;
+      gossipClient.publish(targetTopic, JSON.stringify(payload));
+      
+      const roomKey = isSecretRoom ? `🔒 ${channel}` : `#${channel}`;
+      recordChatMessage(roomKey, { from: "YOU", text: text, timestamp: Date.now(), type: "self" });
+      log(`[YOU in ${isSecretRoom ? '🔒' : '#'} ${channel}]: ${escapeHtml(text)}`, "self");
     }
 
     // --- IN-CHAT BELLSCOIN PAYMENTS ---
@@ -921,7 +1278,6 @@ css: tailwind
       else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
       log(`Initiating pre-flight ping to <b>${activeCallPeer}</b>... Testing line...`, "system");
-      
       startCallWatchdog(activeCallPeer);
 
       gossipClient.publish(targetTopic, JSON.stringify({
@@ -967,7 +1323,6 @@ css: tailwind
             video: false
           });
         }
-        log("Audio Pipeline Active: [Echo & Noise Filtering engaged]", "system");
       } catch (err) {
         log(`Microphone access error: ${err.message}`, "error");
         terminateCall(true);
@@ -1091,11 +1446,11 @@ css: tailwind
 
       if (isMicMuted) {
         muteBtn.innerText = "[ 🔇 MUTED ]";
-        muteBtn.className = "px-2 py-1 bg-red-950 border border-red-700 text-red-400 rounded font-bold";
+        muteBtn.className = "px-2 py-0.5 bg-red-950 border border-red-700 text-red-400 rounded font-bold text-[10px] sm:text-xs";
         log("[SYS] Microphone MUTED.", "system");
       } else {
         muteBtn.innerText = "[ 🎙️ MIC ON ]";
-        muteBtn.className = "px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500";
+        muteBtn.className = "px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 text-[10px] sm:text-xs";
         log("[SYS] Microphone UNMUTED.", "system");
       }
     };
@@ -1123,7 +1478,7 @@ css: tailwind
 
       isMicMuted = false;
       muteBtn.innerText = "[ 🎙️ MIC ON ]";
-      muteBtn.className = "px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500";
+      muteBtn.className = "px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 text-[10px] sm:text-xs";
       callControlBar.classList.add('hidden');
       netInd.innerText = "ONLINE (AIRWAVES)";
       log(">>> CALL TERMINATED / LINE RESET <<<", "system");
@@ -1152,7 +1507,6 @@ css: tailwind
       }
     }
 
-    // SPACEBAR PTT HOTKEY (Desktop only, when not in text input)
     window.addEventListener('keydown', (e) => {
       const active = document.activeElement;
       if (e.code === 'Space' && active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA') {
@@ -1181,7 +1535,6 @@ css: tailwind
         const cmd = parts[0].toLowerCase();
         const arg1 = parts[1];
         const arg2 = parts[2];
-        const rest = parts.slice(2).join(' ').trim();
 
         switch (cmd) {
           case '/help':
@@ -1191,8 +1544,8 @@ css: tailwind
             log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>10-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Lane: ${isGhost ? 'Ghost Stealth' : 'Verified Bellscoin'}`, "system");
             break;
           case '/msg':
-            if (!arg1 || !rest) log("Usage: /msg &lt;handle_or_phone&gt; &lt;text&gt;", "error");
-            else sendInstantText(arg1, rest);
+            if (!arg1 || parts.length < 3) log("Usage: /msg &lt;handle_or_phone&gt; &lt;text&gt;", "error");
+            else sendInstantText(arg1, parts.slice(2).join(' '));
             break;
           case '/chat':
             if (!arg1) {
@@ -1200,7 +1553,8 @@ css: tailwind
               log("Switched to public channel mode.", "system");
             } else {
               activeChatTarget = arg1.trim();
-              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Hold PTT to talk:`, "system");
+              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Loading conversation history:`, "system");
+              renderSavedChatHistory(activeChatTarget);
             }
             updatePrompt();
             break;
@@ -1208,10 +1562,40 @@ css: tailwind
             if (!arg1) log("Usage: /call &lt;handle_or_phone&gt;", "error");
             else initiatePreFlightCall(arg1);
             break;
+          case '/room':
+            if (!arg1) log("Usage: /room &lt;name&gt; [password]", "error");
+            else {
+              document.getElementById('roomNameInput').value = arg1;
+              document.getElementById('roomPassInput').value = arg2 || "";
+              joinCustomRoom();
+            }
+            break;
+          case '/kick':
+            if (!arg1) log("Usage: /kick &lt;peer_id&gt;", "error");
+            else adminAction(arg1.trim(), "KICK");
+            break;
+          case '/mute':
+            if (activeCallPeer) {
+              if (!isMicMuted) toggleMute();
+            } else if (arg1) {
+              adminAction(arg1.trim(), "MUTE");
+            } else {
+              log("Usage: /mute &lt;peer_id&gt;", "error");
+            }
+            break;
+          case '/unmute':
+            if (activeCallPeer) {
+              if (isMicMuted) toggleMute();
+            } else if (arg1) {
+              adminAction(arg1.trim(), "UNMUTE");
+            } else {
+              log("Usage: /unmute &lt;peer_id&gt;", "error");
+            }
+            break;
           case '/reset':
             terminateCall(false);
             connectGossipAirwaves();
-            log("State engine purged. Airwaves reconnected to Standby.", "system");
+            log("State engine purged. Airwaves reconnected.", "system");
             break;
           case '/pay':
             if (!arg1) {
@@ -1223,12 +1607,6 @@ css: tailwind
               else if (isNaN(amount) || amount <= 0) log("Invalid amount specified.", "error");
               else executeBellscoinPayment(target, amount);
             }
-            break;
-          case '/mute':
-            if (!isMicMuted) toggleMute();
-            break;
-          case '/unmute':
-            if (isMicMuted) toggleMute();
             break;
           case '/hangup':
             terminateCall(true);
@@ -1255,31 +1633,32 @@ css: tailwind
         } else if (activeChannel) {
           sendChannelMessage(activeChannel, raw);
         } else {
-          log("No channel or DM active. Use <span class='text-white'>/msg &lt;handle_or_phone&gt; &lt;text&gt;</span> or <span class='text-white'>/join bellscoin</span>", "error");
+          log("No active channel or DM. Type /join bellscoin", "error");
         }
       }
     }
 
     function runHelp() {
       log(`
-<b>COMMAND MANUAL [COMM v0.2.1]:</b><br>
+<b>COMMAND MANUAL [COMM v0.2.4]:</b><br>
 &nbsp;&nbsp;<span class="text-white">HOLD PTT BUTTON</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Nextel Chirp voice burst (Spacebar on desktop)<br>
-&nbsp;&nbsp;<span class="text-white">/call &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
-&nbsp;&nbsp;<span class="text-white">/msg &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;&nbsp;- Text by Handle or 10-digit Phone<br>
-&nbsp;&nbsp;<span class="text-white">/chat &lt;handle_or_phone&gt;</span>&nbsp;&nbsp;- Lock prompt to peer for PTT and chat<br>
+&nbsp;&nbsp;<span class="text-white">/chat &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Lock prompt to peer with chat history recall<br>
+&nbsp;&nbsp;<span class="text-white">/room &lt;name&gt; [pass]</span>&nbsp;&nbsp;&nbsp;- Create secret room with Room Admin powers<br>
+&nbsp;&nbsp;<span class="text-white">/call &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
+&nbsp;&nbsp;<span class="text-white">/msg &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;- Text by Handle or 10-digit Phone<br>
 &nbsp;&nbsp;<span class="text-white">/pay &lt;amount&gt; [addr]</span>&nbsp;&nbsp;&nbsp;&nbsp;- Send Bellscoin peer-to-peer in chat<br>
+&nbsp;&nbsp;<span class="text-white">/kick &lt;id&gt; | /mute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Admin moderation inside rooms<br>
 &nbsp;&nbsp;<span class="text-white">/reset</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Emergency reset pipeline if line stalls<br>
-&nbsp;&nbsp;<span class="text-white">/mute | /unmute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Toggle microphone audio mid-call<br>
 &nbsp;&nbsp;<span class="text-white">/hangup</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Cut active voice call<br>
 &nbsp;&nbsp;<span class="text-white">/join &lt;chan&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch public channels (e.g. /join bellscoin)<br>
 &nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 10-digit Phone # and Lane<br>
-&nbsp;&nbsp;<span class="text-white">/ghost</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Reset to anonymous Ghost Lane<br>
 &nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen<br>
-<i>* Nextel PTT & Instant Airwaves restored.</i>
+<i>* Click [ 📁 SYNC VAULT ] at the top to save your identity and history to your desktop!</i>
       `);
     }
 
     bootGhostMode();
+    renderPhonebookUI();
 
     window.addEventListener('click', () => {
       const active = document.activeElement;
