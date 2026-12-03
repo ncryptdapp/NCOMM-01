@@ -2,7 +2,7 @@
 protocol: nweb
 version: 1.0
 app: comm
-release: 0.2.4
+release: 0.2.5
 css: tailwind
 ---
 <!DOCTYPE html>
@@ -10,7 +10,7 @@ css: tailwind
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>COMM // v0.2.4 [DESKTOP VAULT & PHONEBOOK]</title>
+  <title>COMM // v0.2.5 [12-DIGIT PHONE & FIXED UI]</title>
   
   <!-- RETRO PHONE FAVICON -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23030303'/><rect x='10' y='10' width='12' height='18' rx='3' fill='none' stroke='%2300ff66' stroke-width='2'/><line x1='12' y1='10' x2='12' y2='4' stroke='%2300ff66' stroke-width='2' stroke-linecap='round'/><rect x='12' y='13' width='8' height='6' rx='1' fill='%2300ff66'/><circle cx='14' cy='22' r='0.8' fill='%2300ff66'/><circle cx='16' cy='22' r='0.8' fill='%2300ff66'/><circle cx='18' cy='22' r='0.8' fill='%2300ff66'/><circle cx='14' cy='25' r='0.8' fill='%2300ff66'/><circle cx='16' cy='25' r='0.8' fill='%2300ff66'/><circle cx='18' cy='25' r='0.8' fill='%2300ff66'/></svg>">
@@ -32,15 +32,15 @@ css: tailwind
     ::-webkit-scrollbar-thumb:hover { background: #00ff66; }
   </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text">
+<body class="h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text bg-[#030303]">
 
   <!-- ======================================================== -->
-  <!-- 1. FIXED TOP SYSTEM BAR (NEVER SCROLLS)                  -->
+  <!-- 1. PERMANENTLY FIXED TOP HEADER (NEVER SCROLLS)          -->
   <!-- ======================================================== -->
-  <header class="flex-shrink-0 border-b border-green-900/60 pb-2 mb-2 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
+  <header class="flex-shrink-0 sticky top-0 z-50 bg-[#030303] border-b border-green-900/60 pb-2 mb-2 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
     <div class="flex items-center gap-2">
       <span id="pulseDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_#eab308]"></span>
-      <span class="font-bold text-green-400">COMM // v0.2.4</span>
+      <span class="font-bold text-green-400">COMM // v0.2.5</span>
       <span id="adminBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded border border-yellow-500 bg-yellow-950/40 text-yellow-400 font-bold">
         👑 ROOM ADMIN
       </span>
@@ -53,41 +53,43 @@ css: tailwind
       <button id="vaultBtn" onclick="syncDesktopVault()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
         [ 📁 SYNC VAULT ]
       </button>
-      <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
+      <button onclick="document.getElementById('vaultFileInput').click()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
+        [ 📥 LOAD VAULT ]
+      </button>
+      <input type="file" id="vaultFileInput" accept=".json" onchange="loadVaultFromFile(event)" class="hidden">
+      
+      <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
         [ 🛡️ CONNECT NINTONDO ]
       </button>
       <span class="text-[10px] sm:text-xs">NET: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
     </div>
   </header>
 
-  <!-- LIVE CALL STATUS DOCK -->
+  <!-- LIVE CALL STATUS DOCK (BOTH CALLER & RECEIVER) -->
   <div id="callControlBar" class="flex-shrink-0 hidden border border-yellow-700 bg-yellow-950/20 p-2 rounded-lg mb-2 flex flex-wrap items-center justify-between text-xs font-mono">
     <div class="flex items-center gap-2">
-      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📡 RADAR:</span>
+      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📞 VOICE HARDLINE ACTIVE:</span>
       <span id="callPeerName" class="text-white font-bold">peer</span>
       <span id="radarCountdown" class="text-yellow-500 font-mono font-bold"></span>
-      <span id="dspBadge" class="hidden text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: ACTIVE</span>
+      <span id="dspBadge" class="text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: AEC ✅ | ANS ✅ | AGC ✅</span>
     </div>
-    <div class="flex items-center gap-2">
-      <button id="muteBtn" onclick="toggleMute()" class="hidden px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
+    <div class="flex items-center gap-2 mt-1 sm:mt-0">
+      <button id="muteBtn" onclick="toggleMute()" class="px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
         [ 🎙️ MIC ON ]
       </button>
-      <button onclick="terminateCall(true)" class="px-2 py-0.5 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
+      <button onclick="terminateCall(true)" class="px-2 py-1 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
         [ ❌ HANGUP ]
       </button>
     </div>
   </div>
 
-  <!-- FIXED TACTICAL TABS -->
+  <!-- FIXED TACTICAL TABS (PHONEBOOK REMOVED) -->
   <nav class="flex-shrink-0 flex items-center gap-2 mb-2 text-xs border-b border-green-950 pb-2 overflow-x-auto font-mono">
     <button onclick="switchTab('feed')" id="tabBtn-feed" class="px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors whitespace-nowrap">
       [ 📜 FEED ]
     </button>
     <button onclick="switchTab('contacts')" id="tabBtn-contacts" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
       [ 📖 CONTACTS (<span id="contactCount">0</span>) ]
-    </button>
-    <button onclick="switchTab('phonebook')" id="tabBtn-phonebook" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
-      [ 📒 PHONEBOOK ]
     </button>
     <button onclick="switchTab('scratchpad')" id="tabBtn-scratchpad" class="px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap">
       [ 📝 SCRATCHPAD ]
@@ -107,8 +109,8 @@ css: tailwind
       <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pr-2 font-mono">
         <div class="text-green-500/80 mb-2">
 ========================================================================<br>
-  COMM PROTOCOL // RELEASE v0.2.4 [DESKTOP VAULT & YELLOW PAGES]<br>
-  STATE MEMORY: AUTO-SYNCED. CONVERSATIONS PRESERVED ACROSS SESSIONS.<br>
+  COMM PROTOCOL // RELEASE v0.2.5 [12-DIGIT TRILLION NUMBER SYSTEM]<br>
+  STATE MEMORY: AUTO-SYNCED. TOP BAR & PROMPT PERMANENTLY PINNED.<br>
 ========================================================================
         </div>
       </div>
@@ -120,39 +122,12 @@ css: tailwind
         <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider font-mono">My Saved Contacts (Synced to Vault)</h2>
         <p class="text-xs text-zinc-500 mb-4 font-mono">Operators you've connected with. Saved permanently in your desktop vault.</p>
         <div id="contactsList" class="space-y-2 text-xs font-mono">
-          <div class="text-zinc-600 italic">No contacts saved yet. Sync your vault or chat to save.</div>
+          <div class="text-zinc-600 italic">No contacts saved yet. Chat with an operator to save.</div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 3: THE ON-CHAIN PHONEBOOK (YELLOW PAGES) -->
-    <div id="tabContent-phonebook" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
-      <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4 font-mono">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-          <div>
-            <h2 class="text-sm font-bold text-yellow-400 uppercase tracking-wider">📒 NCOMM Universal Phonebook</h2>
-            <p class="text-xs text-zinc-500">Public registry of verified Bellscoin operators and call numbers.</p>
-          </div>
-          <button onclick="promptRegisterPhonebook()" class="px-3 py-1 bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-xs rounded transition-colors">
-            + REGISTER MY HANDLE
-          </button>
-        </div>
-
-        <!-- SEARCH INPUT -->
-        <input 
-          type="text" 
-          id="phonebookSearch" 
-          oninput="filterPhonebook()" 
-          placeholder="Filter by Handle (ncryptd), Phone (482-190-4271), or Address (bel1q...)..." 
-          class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-yellow-500"
-        >
-
-        <!-- DIRECTORY LISTINGS -->
-        <div id="phonebookEntries" class="space-y-2 text-xs"></div>
-      </div>
-    </div>
-
-    <!-- TAB 4: SCRATCHPAD NOTEBOOK -->
+    <!-- TAB 3: SCRATCHPAD NOTEBOOK -->
     <div id="tabContent-scratchpad" class="flex-1 hidden flex-col min-h-0">
       <div class="border border-green-900 p-4 rounded-xl bg-black flex-1 flex flex-col font-mono">
         <div class="flex items-center justify-between mb-2">
@@ -170,7 +145,7 @@ css: tailwind
       </div>
     </div>
 
-    <!-- TAB 5: CHANNELS & PRIVATE ROOMS -->
+    <!-- TAB 4: CHANNELS & PRIVATE ROOMS -->
     <div id="tabContent-channels" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
       <div class="border border-green-900 p-4 rounded-xl bg-black mb-4 space-y-4 font-mono">
         <div>
@@ -209,7 +184,7 @@ css: tailwind
   <!-- ======================================================== -->
   <!-- 3. PERMANENTLY FIXED BOTTOM TRANSMITTER                  -->
   <!-- ======================================================== -->
-  <footer class="flex-shrink-0 border-t border-green-900/60 pt-2.5 mt-2 flex flex-col gap-2 bg-[#030303]">
+  <footer class="flex-shrink-0 sticky bottom-0 z-50 bg-[#030303] border-t border-green-900/60 pt-2.5 mt-2 flex flex-col gap-2">
     
     <!-- NEXTEL PUSH-TO-TALK BAR -->
     <div class="flex items-center gap-2">
@@ -250,7 +225,7 @@ css: tailwind
   <script>
     const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
 
-    // --- VAULT & PERSISTENCE STATE ---
+    // --- VAULT STATE ---
     let vaultFileHandle = null;
     let vaultData = {
       ghostSeed: null,
@@ -258,14 +233,8 @@ css: tailwind
       ghostPhone: null,
       contacts: {},
       scratchpad: "",
-      chatHistory: {} // Rolling 50-message FIFO buffer per topic
+      chatHistory: {}
     };
-
-    // Public Phonebook Registry
-    let phonebookDirectory = [
-      { handle: "NCRYPTD", phone: "482-190-4271", address: "bel1qu077yqduxsu8gwrstwrer4sgffckxxv859ca5x", bio: "Creator of NWEB & NCOMM Protocol" },
-      { handle: "BELLS_RADIO", phone: "104-200-0001", address: "bel1q9radio999scryptbroadcastinghubxx01", bio: "Pirate Radio Broadcast Frequency (104.2 FM)" }
-    ];
 
     // App State
     let myAddress = null;
@@ -292,7 +261,7 @@ css: tailwind
     let callCountdownInterval = null;
     let callTimeRemaining = 60;
 
-    // PTT State
+    // Nextel PTT State
     let pttMediaRecorder = null;
     let pttAudioChunks = [];
     let isPttRecording = false;
@@ -353,44 +322,84 @@ css: tailwind
       });
     };
 
-    // --- 1. DESKTOP VAULT SYNC & ROLLING CHAT MEMORY ---
+    // --- 1. 12-DIGIT PHONE NUMBER DERIVATION (1 TRILLION COMBINATIONS) ---
+    async function deriveTwelveDigitPhone(identifier) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode("NCOMM-12DIGIT-TRILLION:" + identifier);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashBytes = new Uint8Array(hashBuffer);
+
+      let bigNum = 0n;
+      // Use 7 bytes (56 bits) -> up to 72 quadrillion
+      for (let i = 0; i < 7; i++) {
+        bigNum = (bigNum << 8n) | BigInt(hashBytes[i]);
+      }
+      
+      // 1 Trillion Modulo: 10^12
+      const twelveDigits = (bigNum % 1000000000000n).toString().padStart(12, '0');
+      // Format: XXXX-XXXX-XXXX
+      return `${twelveDigits.slice(0, 4)}-${twelveDigits.slice(4, 8)}-${twelveDigits.slice(8)}`;
+    }
+
+    // --- 2. DESKTOP VAULT SYNC & LOAD ---
     async function syncDesktopVault() {
       if ('showSaveFilePicker' in window) {
         try {
           vaultFileHandle = await window.showSaveFilePicker({
             suggestedName: 'ncomm-vault.json',
-            types: [{ description: 'NCOMM State Vault', accept: { 'application/json': ['.json'] } }]
+            types: [{ description: 'NCOMM Vault File', accept: { 'application/json': ['.json'] } }]
           });
           await saveVaultToDisk();
-          vaultBtn.innerText = "[ 📁 VAULT SYNCED ✅ ]";
+          vaultBtn.innerText = "[ 📁 SYNCED ✅ ]";
           vaultBtn.className = "border border-green-500 bg-green-950 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
-          log("Desktop Vault linked! Changes now auto-sync to your desktop file in real time.", "system");
+          log("Desktop Vault linked! Auto-syncing to your desktop file in real time.", "system");
         } catch (e) {
-          log("Desktop file sync cancelled or not permitted.", "system");
+          log("Desktop sync cancelled.", "system");
         }
       } else {
-        // Fallback: download JSON file directly
         const blob = new Blob([JSON.stringify(vaultData, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'ncomm-vault.json';
         a.click();
-        log("Vault downloaded to your computer.", "system");
+        log("Vault downloaded to desktop/downloads folder.", "system");
       }
     }
 
-    async function saveVaultToDisk() {
-      // Keep in localStorage as backup
-      localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
+    function loadVaultFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
 
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          vaultData = JSON.parse(e.target.result);
+          localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
+          
+          document.getElementById('scratchpadInput').value = vaultData.scratchpad || "";
+          contactCount.innerText = Object.keys(vaultData.contacts || {}).length;
+          updateContactsUI();
+
+          log("<b>[VAULT RESTORED]</b> Loaded contacts, scratchpad, and chat history from file!", "system");
+          
+          if (vaultData.ghostSeed && isGhost) {
+            bootGhostMode();
+          }
+        } catch (err) {
+          log("Invalid vault file format.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function saveVaultToDisk() {
+      localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
       if (vaultFileHandle) {
         try {
           const writable = await vaultFileHandle.createWritable();
           await writable.write(JSON.stringify(vaultData, null, 2));
           await writable.close();
-        } catch (e) {
-          console.error("Auto-sync write error:", e);
-        }
+        } catch (e) {}
       }
     }
 
@@ -400,7 +409,6 @@ css: tailwind
       }
       const history = vaultData.chatHistory[topicKey];
       history.push(messageRecord);
-      // Keep strictly to 50 messages per topic (FIFO buffer)
       if (history.length > 50) history.shift();
       saveVaultToDisk();
     }
@@ -416,66 +424,6 @@ css: tailwind
         }
       });
       term.scrollTop = term.scrollHeight;
-    }
-
-    // --- 2. PUBLIC PHONEBOOK (YELLOW PAGES) ---
-    function renderPhonebookUI() {
-      const container = document.getElementById('phonebookEntries');
-      const search = document.getElementById('phonebookSearch').value.toLowerCase().trim();
-      container.innerHTML = "";
-
-      const filtered = phonebookDirectory.filter(e => 
-        e.handle.toLowerCase().includes(search) || 
-        e.phone.includes(search) || 
-        e.address.toLowerCase().includes(search)
-      );
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-zinc-600 italic">No operators matching query.</div>`;
-        return;
-      }
-
-      filtered.forEach(entry => {
-        const row = document.createElement('div');
-        row.className = "flex flex-wrap items-center justify-between border border-zinc-800 p-3 rounded-lg bg-zinc-950 gap-2";
-        row.innerHTML = `
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-white text-sm">${entry.handle}</span>
-              <span class="text-yellow-400 font-mono text-xs font-bold">📞 ${entry.phone}</span>
-              <span class="text-[9px] bg-green-950 border border-green-600 text-green-300 px-1 rounded">VERIFIED</span>
-            </div>
-            <div class="text-[10px] text-zinc-400 font-mono mt-0.5 truncate max-w-xs sm:max-w-md">${entry.address}</div>
-            <div class="text-[11px] text-zinc-500 italic mt-0.5">${escapeHtml(entry.bio)}</div>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="quickMsg('${entry.handle}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 MSG ]</button>
-            <button onclick="quickCall('${entry.phone}')" class="px-2 py-1 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded font-bold hover:bg-yellow-800">[ 📞 CALL ]</button>
-            <button onclick="quickPay('${entry.address}')" class="px-2 py-1 bg-yellow-500/20 border border-yellow-600 text-yellow-400 rounded font-bold hover:bg-yellow-500/40">[ 💰 TIP ]</button>
-          </div>
-        `;
-        container.appendChild(row);
-      });
-    }
-
-    function filterPhonebook() {
-      renderPhonebookUI();
-    }
-
-    function promptRegisterPhonebook() {
-      const handle = prompt("Enter your public Handle (e.g. SatoshiMiner):", myHandle || "");
-      if (!handle || !handle.trim()) return;
-      const bio = prompt("Enter short bio / status (e.g. Scrypt Miner):", "Bellscoin Operator");
-
-      phonebookDirectory.unshift({
-        handle: handle.trim().toUpperCase(),
-        phone: myPhoneNumber,
-        address: myAddress,
-        bio: bio ? bio.trim() : "Operator"
-      });
-
-      renderPhonebookUI();
-      log(`Registered <b>${handle}</b> in your local Phonebook deck!`, "system");
     }
 
     // --- SYNTHESIZED AUDIO CHIMES ---
@@ -549,7 +497,7 @@ css: tailwind
       }
     }
 
-    // --- NEXTEL PUSH-TO-TALK ENGINE ---
+    // --- NEXTEL PUSH-TO-TALK ---
     async function startPttRecording(e) {
       if (e && e.type === 'touchstart') e.preventDefault();
       if (isPttRecording) return;
@@ -621,7 +569,7 @@ css: tailwind
       let targetTopic = "";
 
       if (target) {
-        if (/^\d{3}-\d{3}-\d{4}$/.test(target)) targetTopic = `ncomm/phone/${target}`;
+        if (/^\d{4}-\d{4}-\d{4}$/.test(target)) targetTopic = `ncomm/phone/${target}`;
         else if (target.startsWith("bel1") || target.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${target}`;
         else targetTopic = `ncomm/handle/${target.toLowerCase()}`;
       } else {
@@ -656,7 +604,7 @@ css: tailwind
       log(`
         <div class="border border-green-700 bg-green-950/60 p-2.5 rounded my-1 text-xs font-mono flex items-center justify-between">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-green-400 font-bold">📻 INCOMING PTT FROM:</span>
+            <span class="text-green-400 font-bold">📻 PTT CHIRP FROM:</span>
             <span class="text-white">${senderDisplay}</span>
             <span class="text-yellow-400 font-mono">(${packet.phone || 'NO PHONE'})</span>
             <span class="text-zinc-400 font-bold">${roomTag}</span>
@@ -666,22 +614,9 @@ css: tailwind
       `, "peer");
     }
 
-    // --- 10-DIGIT DETERMINISTIC PHONE DERIVATION ---
-    async function deriveTenDigitPhone(identifier) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode("NCOMM-10DIGIT-SEED:" + identifier);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      const hashBytes = new Uint8Array(hashBuffer);
-
-      let bigNum = 0n;
-      for (let i = 0; i < 6; i++) bigNum = (bigNum << 8n) | BigInt(hashBytes[i]);
-      const tenDigits = (bigNum % 10000000000n).toString().padStart(10, '0');
-      return `${tenDigits.slice(0, 3)}-${tenDigits.slice(3, 6)}-${tenDigits.slice(6)}`;
-    }
-
-    // --- 1. TABS SYSTEM ---
+    // --- 3. TABS SYSTEM ---
     function switchTab(tabId) {
-      const tabs = ['feed', 'contacts', 'phonebook', 'scratchpad', 'channels'];
+      const tabs = ['feed', 'contacts', 'scratchpad', 'channels'];
       tabs.forEach(t => {
         document.getElementById(`tabContent-${t}`).classList.add('hidden');
         document.getElementById(`tabBtn-${t}`).className = "px-3 py-1 bg-black text-green-700 border border-green-900/60 rounded hover:text-green-400 transition-colors whitespace-nowrap";
@@ -692,8 +627,6 @@ css: tailwind
       if (tabId === 'feed') {
         input.focus();
         term.scrollTop = term.scrollHeight;
-      } else if (tabId === 'phonebook') {
-        renderPhonebookUI();
       }
     }
 
@@ -715,7 +648,7 @@ css: tailwind
       }, 500);
     }
 
-    // --- 2. CONTACTS DIRECTORY WITH ROLLING HISTORY ---
+    // --- 4. CONTACTS DIRECTORY ---
     function registerPeerContact(peerId, phoneNum, laneType, handle) {
       if (peerId !== myAddress) {
         vaultData.contacts[peerId] = { 
@@ -734,7 +667,7 @@ css: tailwind
       const list = document.getElementById('contactsList');
       const contacts = Object.entries(vaultData.contacts);
       if (contacts.length === 0) {
-        list.innerHTML = `<div class="text-zinc-600 italic">No contacts saved yet. Sync your vault or chat to save.</div>`;
+        list.innerHTML = `<div class="text-zinc-600 italic">No contacts saved yet. Chat with an operator to save.</div>`;
         return;
       }
       list.innerHTML = "";
@@ -796,9 +729,8 @@ css: tailwind
       log(`Ready to send Bellscoin to <b>${target}</b>:`, "system");
     };
 
-    // --- 3. IDENTITY BOOT & VAULT HYDRATION ---
+    // --- 5. IDENTITY BOOT & 12-DIGIT NUMBER ---
     async function bootGhostMode() {
-      // 1. Try restoring from local vault memory
       const cached = localStorage.getItem('ncomm_local_vault');
       if (cached) {
         try {
@@ -808,7 +740,6 @@ css: tailwind
         } catch (e) {}
       }
 
-      // Generate or restore persistent Ghost Seed
       if (!vaultData.ghostSeed) {
         vaultData.ghostSeed = Array.from(crypto.getRandomValues(new Uint8Array(8)))
           .map(b => b.toString(16).padStart(2, '0')).join('');
@@ -818,18 +749,18 @@ css: tailwind
       myAddress = `ghost_${vaultData.ghostSeed.slice(0, 6)}`;
       isGhost = true;
       myHandle = null;
-      myPhoneNumber = await deriveTenDigitPhone(myAddress);
+      myPhoneNumber = await deriveTwelveDigitPhone(myAddress);
 
       laneBadge.innerText = "[👻 GHOST LANE]";
       laneBadge.className = "text-[10px] px-2 py-0.5 rounded border border-yellow-700 bg-yellow-950/40 text-yellow-400 font-bold";
       
       walletBtn.innerText = "[ 🛡️ CONNECT NINTONDO ]";
-      walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors";
+      walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors";
 
       updatePrompt();
       updateContactsUI();
 
-      log(`<b>YOUR 10-DIGIT NCOMM PHONE #:</b> <span onclick="window.copyText('${myPhoneNumber}')" class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900" title="Click to copy">${myPhoneNumber}</span>`, "system");
+      log(`<b>YOUR 12-DIGIT NCOMM PHONE #:</b> <span onclick="window.copyText('${myPhoneNumber}')" class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900" title="Click to copy">${myPhoneNumber}</span>`, "system");
       log(`Persistent Ghost ID: <span onclick="window.copyText('${myAddress}')" class="text-white font-mono cursor-pointer underline">${myAddress}</span> (Saved in Vault)`, "system");
 
       connectGossipAirwaves();
@@ -859,7 +790,7 @@ css: tailwind
         if (address) {
           myAddress = address;
           isGhost = false;
-          myPhoneNumber = await deriveTenDigitPhone(myAddress);
+          myPhoneNumber = await deriveTwelveDigitPhone(myAddress);
 
           if (myAddress.toLowerCase() === "bel1qu077yqduxsu8gwrstwrer4sgffckxxv859ca5x") {
             myHandle = "NCRYPTD";
@@ -870,12 +801,13 @@ css: tailwind
 
           const short = myAddress.slice(0, 6) + "..." + myAddress.slice(-4);
           walletBtn.innerText = myHandle ? `[ 🛡️ ${myHandle} ]` : `[ 🛡️ ${short} ]`;
-          walletBtn.className = "border border-green-500 bg-green-900 text-white px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
+          walletBtn.className = "border border-green-500 bg-green-900 text-white px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs";
 
           log("==================================================", "system");
           log(`>>> IDENTITY VERIFIED BY BELLSCOIN BLOCKCHAIN <<<`, "system");
           if (myHandle) log(`Verified Handle: <strong class="text-green-300 text-base">${myHandle}</strong>`, "system");
-          log(`Permanent NCOMM Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
+          log(`Permanent 12-Digit NCOMM Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
+          log(`Verified Address: <b>${myAddress}</b>`, "system");
           log("==================================================", "system");
 
           updatePrompt();
@@ -900,7 +832,7 @@ css: tailwind
       }
     }
 
-    // --- 4. GOSSIP AIRWAVES ---
+    // --- 6. GOSSIP AIRWAVES ---
     function connectGossipAirwaves() {
       if (gossipClient) gossipClient.end();
 
@@ -1033,7 +965,7 @@ css: tailwind
       updateContactsUI();
     };
 
-    // --- 5. TRANSMISSIONS ---
+    // --- 7. TRANSMISSIONS ---
     async function handleIncomingTransmission(topic, packet) {
       registerPeerContact(packet.from, packet.phone, packet.lane, packet.handle);
 
@@ -1160,7 +1092,8 @@ css: tailwind
       const cleanTarget = target.trim();
       let targetTopic = "";
 
-      if (/^\d{3}-\d{3}-\d{4}$/.test(cleanTarget)) targetTopic = `ncomm/phone/${cleanTarget}`;
+      // 12-Digit Phone Pattern check: XXXX-XXXX-XXXX
+      if (/^\d{4}-\d{4}-\d{4}$/.test(cleanTarget)) targetTopic = `ncomm/phone/${cleanTarget}`;
       else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${cleanTarget}`;
       else targetTopic = `ncomm/handle/${cleanTarget.toLowerCase()}`;
 
@@ -1207,10 +1140,10 @@ css: tailwind
       log(`[YOU in ${isSecretRoom ? '🔒' : '#'} ${channel}]: ${escapeHtml(text)}`, "self");
     }
 
-    // --- IN-CHAT BELLSCOIN PAYMENTS ---
+    // --- REAL ON-CHAIN BELLSCOIN PAYMENTS (NO FAKE PROMPT) ---
     async function executeBellscoinPayment(targetAddress, amountBells) {
       if (isGhost) {
-        log("Connect Nintondo Wallet to send real Bellscoin payments.", "error");
+        log("You must connect your verified Nintondo Wallet to send real Bellscoin payments.", "error");
         return;
       }
 
@@ -1223,17 +1156,22 @@ css: tailwind
       log(`Preparing to send <b>${amountBells} BEL</b> to <b>${targetAddress}</b>... Requesting wallet authorization...`, "system");
 
       try {
+        const satoshis = Math.round(amountBells * 1e8);
         let txid = null;
-        if (provider.sendBells) {
-          txid = await provider.sendBells(targetAddress, Math.round(amountBells * 1e8));
-        } else if (provider.sendTransaction) {
-          txid = await provider.sendTransaction({ to: targetAddress, amount: Math.round(amountBells * 1e8) });
+
+        // Call official Nintondo provider transaction methods
+        if (typeof provider.createTx === "function") {
+          txid = await provider.createTx({ address: targetAddress, amount: satoshis });
+        } else if (typeof provider.sendBells === "function") {
+          txid = await provider.sendBells(targetAddress, satoshis);
+        } else if (typeof provider.sendTransaction === "function") {
+          txid = await provider.sendTransaction({ to: targetAddress, amount: satoshis });
         } else {
-          txid = prompt("Payment authorization: Enter confirmed TXID or click OK to announce:");
+          throw new Error("Your Nintondo version does not support automated dApp transactions. Send directly via extension UI.");
         }
 
         log("==================================================", "system");
-        log(`>>> BELLSCOIN PAYMENT TRANSMITTED SUCCESSFULLY <<<`, "system");
+        log(`>>> BELLSCOIN PAYMENT BROADCASTED TO MEMPOOL <<<`, "system");
         log(`Sent: <strong class="text-white">${amountBells} BEL</strong> to ${targetAddress}`, "system");
         if (txid) log(`TXID: <span class="font-mono text-zinc-400 break-all">${txid}</span>`, "system");
         log("==================================================", "system");
@@ -1250,11 +1188,11 @@ css: tailwind
 
         gossipClient.publish(targetTopic, JSON.stringify(payload));
       } catch (err) {
-        log(`Payment cancelled: ${err.message}`, "error");
+        log(`Payment cancelled or rejected by wallet: ${err.message}`, "error");
       }
     }
 
-    // --- 6. WEBRTC LIVE VOICE CALL ---
+    // --- 8. WEBRTC LIVE VOICE CALL (FIXED FOR BOTH SIDES) ---
     const RTC_CONFIG = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
@@ -1273,7 +1211,7 @@ css: tailwind
       activeCallPeer = target.trim();
 
       let targetTopic = "";
-      if (/^\d{3}-\d{3}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
+      if (/^\d{4}-\d{4}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
       else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
       else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
@@ -1336,7 +1274,7 @@ css: tailwind
       rawMicStream.getTracks().forEach(track => peerConnection.addTrack(track, rawMicStream));
 
       let targetTopic = "";
-      if (/^\d{3}-\d{3}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
+      if (/^\d{4}-\d{4}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
       else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
       else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
@@ -1363,7 +1301,7 @@ css: tailwind
     window.acceptIncomingCall = async function(callerAddress, offerData) {
       stopRingtone();
       activeCallPeer = callerAddress;
-      log(`Accepting call from <b>${callerAddress}</b>... Requesting mic...`, "system");
+      log(`Accepting call from <b>${callerAddress}</b>... Engaging mic & DSP...`, "system");
 
       try {
         if (!rawMicStream) {
@@ -1375,6 +1313,14 @@ css: tailwind
       } catch (e) {
         log("Proceeding in listen-only mode.", "system");
       }
+
+      // SHOW CALL CONTROL BAR ON RECEIVING SIDE IMMEDIATELY
+      callControlBar.classList.remove('hidden');
+      callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
+      callPeerName.innerText = activeCallPeer;
+      radarCountdown.innerText = "";
+      dspBadge.classList.remove('hidden');
+      muteBtn.classList.remove('hidden');
 
       peerConnection = new RTCPeerConnection(RTC_CONFIG);
       peerConnection.ondatachannel = (e) => {
@@ -1415,12 +1361,20 @@ css: tailwind
         const audio = document.getElementById('remoteAudioStream');
         audio.srcObject = event.streams[0];
         audio.play().catch(e => console.log("Autoplay unmuted:", e));
+
+        // Ensure call bar is visible on receiver side
+        callControlBar.classList.remove('hidden');
+        callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
+        callPeerName.innerText = activeCallPeer;
+        dspBadge.classList.remove('hidden');
+        muteBtn.classList.remove('hidden');
       };
 
       if (dataChannel) {
-        dataChannel.onopen = () => {
+        const activateUI = () => {
           clearCallWatchdog();
           netInd.innerText = "WEBRTC HARDLINE (LOCKED)";
+          callControlBar.classList.remove('hidden');
           callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
           callPeerName.innerText = activeCallPeer;
           dspBadge.classList.remove('hidden');
@@ -1430,6 +1384,13 @@ css: tailwind
           log("Hardware DSP Active: Echo Cancellation & Noise Filtering engaged.", "system");
           log("==================================================", "system");
         };
+
+        if (dataChannel.readyState === "open") {
+          activateUI();
+        } else {
+          dataChannel.onopen = activateUI;
+        }
+
         dataChannel.onmessage = (e) => {
           log(`[HARDLINE from ${activeCallPeer}]: ${escapeHtml(e.data)}`, "peer");
         };
@@ -1478,14 +1439,14 @@ css: tailwind
 
       isMicMuted = false;
       muteBtn.innerText = "[ 🎙️ MIC ON ]";
-      muteBtn.className = "px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 text-[10px] sm:text-xs";
+      muteBtn.className = "px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 text-[10px] sm:text-xs";
       callControlBar.classList.add('hidden');
       netInd.innerText = "ONLINE (AIRWAVES)";
       log(">>> CALL TERMINATED / LINE RESET <<<", "system");
       activeCallPeer = null;
     }
 
-    // --- 7. CLI ARROW NAVIGATION & INPUT ROUTER ---
+    // --- 9. CLI ARROW NAVIGATION & INPUT ROUTER ---
     function handleKeyNavigation(e) {
       if (e.key === 'ArrowUp') {
         e.preventDefault();
@@ -1541,7 +1502,7 @@ css: tailwind
             runHelp();
             break;
           case '/whoami':
-            log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>10-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Lane: ${isGhost ? 'Ghost Stealth' : 'Verified Bellscoin'}`, "system");
+            log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>12-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Lane: ${isGhost ? 'Ghost Stealth' : 'Verified Bellscoin'}`, "system");
             break;
           case '/msg':
             if (!arg1 || parts.length < 3) log("Usage: /msg &lt;handle_or_phone&gt; &lt;text&gt;", "error");
@@ -1553,7 +1514,7 @@ css: tailwind
               log("Switched to public channel mode.", "system");
             } else {
               activeChatTarget = arg1.trim();
-              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Loading conversation history:`, "system");
+              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Showing conversation history:`, "system");
               renderSavedChatHistory(activeChatTarget);
             }
             updatePrompt();
@@ -1640,25 +1601,25 @@ css: tailwind
 
     function runHelp() {
       log(`
-<b>COMMAND MANUAL [COMM v0.2.4]:</b><br>
+<b>COMMAND MANUAL [COMM v0.2.5]:</b><br>
 &nbsp;&nbsp;<span class="text-white">HOLD PTT BUTTON</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Nextel Chirp voice burst (Spacebar on desktop)<br>
 &nbsp;&nbsp;<span class="text-white">/chat &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Lock prompt to peer with chat history recall<br>
 &nbsp;&nbsp;<span class="text-white">/room &lt;name&gt; [pass]</span>&nbsp;&nbsp;&nbsp;- Create secret room with Room Admin powers<br>
 &nbsp;&nbsp;<span class="text-white">/call &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
-&nbsp;&nbsp;<span class="text-white">/msg &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;- Text by Handle or 10-digit Phone<br>
-&nbsp;&nbsp;<span class="text-white">/pay &lt;amount&gt; [addr]</span>&nbsp;&nbsp;&nbsp;&nbsp;- Send Bellscoin peer-to-peer in chat<br>
+&nbsp;&nbsp;<span class="text-white">/msg &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;- Text by Handle or 12-digit Phone<br>
+&nbsp;&nbsp;<span class="text-white">/pay &lt;amount&gt; [addr]</span>&nbsp;&nbsp;&nbsp;&nbsp;- Real on-chain Bellscoin transfer via Nintondo<br>
 &nbsp;&nbsp;<span class="text-white">/kick &lt;id&gt; | /mute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Admin moderation inside rooms<br>
 &nbsp;&nbsp;<span class="text-white">/reset</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Emergency reset pipeline if line stalls<br>
+&nbsp;&nbsp;<span class="text-white">/mute | /unmute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Toggle microphone audio mid-call<br>
 &nbsp;&nbsp;<span class="text-white">/hangup</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Cut active voice call<br>
 &nbsp;&nbsp;<span class="text-white">/join &lt;chan&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch public channels (e.g. /join bellscoin)<br>
-&nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 10-digit Phone # and Lane<br>
+&nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 12-digit Phone # and Lane<br>
 &nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen<br>
-<i>* Click [ 📁 SYNC VAULT ] at the top to save your identity and history to your desktop!</i>
+<i>* Top header is sticky. Phonebook removed. 12-digit phone numbers active!</i>
       `);
     }
 
     bootGhostMode();
-    renderPhonebookUI();
 
     window.addEventListener('click', () => {
       const active = document.activeElement;
