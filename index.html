@@ -2,7 +2,7 @@
 protocol: nweb
 version: 1.0
 app: comm
-release: 0.2.5
+release: 0.2.6
 css: tailwind
 ---
 <!DOCTYPE html>
@@ -10,7 +10,7 @@ css: tailwind
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>COMM // v0.2.5 [12-DIGIT PHONE & FIXED UI]</title>
+  <title>COMM // v0.2.6 [PERMANENT HUD & PINNED ID]</title>
   
   <!-- RETRO PHONE FAVICON -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23030303'/><rect x='10' y='10' width='12' height='18' rx='3' fill='none' stroke='%2300ff66' stroke-width='2'/><line x1='12' y1='10' x2='12' y2='4' stroke='%2300ff66' stroke-width='2' stroke-linecap='round'/><rect x='12' y='13' width='8' height='6' rx='1' fill='%2300ff66'/><circle cx='14' cy='22' r='0.8' fill='%2300ff66'/><circle cx='16' cy='22' r='0.8' fill='%2300ff66'/><circle cx='18' cy='22' r='0.8' fill='%2300ff66'/><circle cx='14' cy='25' r='0.8' fill='%2300ff66'/><circle cx='16' cy='25' r='0.8' fill='%2300ff66'/><circle cx='18' cy='25' r='0.8' fill='%2300ff66'/></svg>">
@@ -35,12 +35,12 @@ css: tailwind
 <body class="h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text bg-[#030303]">
 
   <!-- ======================================================== -->
-  <!-- 1. PERMANENTLY FIXED TOP HEADER (NEVER SCROLLS)          -->
+  <!-- 1. PERMANENTLY FIXED TOP HEADER                          -->
   <!-- ======================================================== -->
   <header class="flex-shrink-0 sticky top-0 z-50 bg-[#030303] border-b border-green-900/60 pb-2 mb-2 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
     <div class="flex items-center gap-2">
       <span id="pulseDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_#eab308]"></span>
-      <span class="font-bold text-green-400">COMM // v0.2.5</span>
+      <span class="font-bold text-green-400">COMM // v0.2.6</span>
       <span id="adminBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded border border-yellow-500 bg-yellow-950/40 text-yellow-400 font-bold">
         👑 ROOM ADMIN
       </span>
@@ -65,7 +65,33 @@ css: tailwind
     </div>
   </header>
 
-  <!-- LIVE CALL STATUS DOCK (BOTH CALLER & RECEIVER) -->
+  <!-- ======================================================== -->
+  <!-- PERMANENT IDENTITY HUD (ALWAYS VISIBLE AT TOP // NEVER HIDDEN) -->
+  <!-- ======================================================== -->
+  <div class="flex-shrink-0 bg-black border border-green-900/80 rounded-lg p-2.5 mb-2 flex flex-wrap items-center justify-between text-xs font-mono gap-2 shadow-[0_0_15px_rgba(0,255,102,0.05)]">
+    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+      <div class="flex items-center gap-1.5">
+        <span class="text-zinc-500 text-[10px] font-bold tracking-widest">MY ID:</span>
+        <span id="hudMyId" onclick="window.copyText(myAddress)" class="text-white font-bold bg-green-950/80 border border-green-700 px-2 py-0.5 rounded cursor-pointer hover:bg-green-900 transition-colors" title="Click to copy ID">loading...</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-zinc-500 text-[10px] font-bold tracking-widest">PHONE #:</span>
+        <span id="hudMyPhone" onclick="window.copyText(myPhoneNumber)" class="text-yellow-400 font-bold bg-yellow-950/50 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900 transition-colors font-mono tracking-wider" title="Click to copy Phone #">0000-0000-0000</span>
+      </div>
+
+      <div id="hudHandleBox" class="hidden flex items-center gap-1.5">
+        <span class="text-zinc-500 text-[10px] font-bold tracking-widest">HANDLE:</span>
+        <span id="hudHandle" class="text-green-300 font-bold bg-green-950 border border-green-500 px-2 py-0.5 rounded">NCRYPTD</span>
+      </div>
+    </div>
+
+    <div class="text-[10px] text-zinc-500 font-mono hidden sm:inline">
+      (Click ID or Phone # to copy)
+    </div>
+  </div>
+
+  <!-- LIVE CALL STATUS DOCK (DISPLAYS DURING HARDLINES) -->
   <div id="callControlBar" class="flex-shrink-0 hidden border border-yellow-700 bg-yellow-950/20 p-2 rounded-lg mb-2 flex flex-wrap items-center justify-between text-xs font-mono">
     <div class="flex items-center gap-2">
       <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📞 VOICE HARDLINE ACTIVE:</span>
@@ -83,7 +109,7 @@ css: tailwind
     </div>
   </div>
 
-  <!-- FIXED TACTICAL TABS (PHONEBOOK REMOVED) -->
+  <!-- FIXED TACTICAL TABS -->
   <nav class="flex-shrink-0 flex items-center gap-2 mb-2 text-xs border-b border-green-950 pb-2 overflow-x-auto font-mono">
     <button onclick="switchTab('feed')" id="tabBtn-feed" class="px-3 py-1 bg-green-950 text-green-300 font-bold border border-green-700 rounded transition-colors whitespace-nowrap">
       [ 📜 FEED ]
@@ -100,7 +126,7 @@ css: tailwind
   </nav>
 
   <!-- ======================================================== -->
-  <!-- 2. SCROLLABLE MIDDLE VIEWPORT                            -->
+  <!-- 2. SCROLLABLE MIDDLE VIEWPORT (MESSAGES SCROLL HERE)     -->
   <!-- ======================================================== -->
   <main class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
     
@@ -109,8 +135,8 @@ css: tailwind
       <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pr-2 font-mono">
         <div class="text-green-500/80 mb-2">
 ========================================================================<br>
-  COMM PROTOCOL // RELEASE v0.2.5 [12-DIGIT TRILLION NUMBER SYSTEM]<br>
-  STATE MEMORY: AUTO-SYNCED. TOP BAR & PROMPT PERMANENTLY PINNED.<br>
+  COMM PROTOCOL // RELEASE v0.2.6 [PERMANENT IDENTITY HUD ACTIVE]<br>
+  STATE: ID & PHONE PERMANENTLY DOCKED AT TOP. ZERO SCREEN WIPES.<br>
 ========================================================================
         </div>
       </div>
@@ -261,7 +287,7 @@ css: tailwind
     let callCountdownInterval = null;
     let callTimeRemaining = 60;
 
-    // Nextel PTT State
+    // PTT State
     let pttMediaRecorder = null;
     let pttAudioChunks = [];
     let isPttRecording = false;
@@ -289,6 +315,12 @@ css: tailwind
     const pttBtnLabel = document.getElementById('pttBtnLabel');
     const contactCount = document.getElementById('contactCount');
     const channelLabel = document.getElementById('channelLabel');
+
+    // Permanent HUD Elements
+    const hudMyId = document.getElementById('hudMyId');
+    const hudMyPhone = document.getElementById('hudMyPhone');
+    const hudHandleBox = document.getElementById('hudHandleBox');
+    const hudHandle = document.getElementById('hudHandle');
 
     function log(msg, type = "info") {
       const line = document.createElement('div');
@@ -322,7 +354,26 @@ css: tailwind
       });
     };
 
-    // --- 1. 12-DIGIT PHONE NUMBER DERIVATION (1 TRILLION COMBINATIONS) ---
+    // Update Permanent Top HUD
+    function updatePermanentHud() {
+      if (myAddress) {
+        hudMyId.innerText = myAddress.length > 14 
+          ? myAddress.slice(0, 6) + "..." + myAddress.slice(-4) 
+          : myAddress;
+        hudMyId.title = myAddress;
+      }
+      if (myPhoneNumber) {
+        hudMyPhone.innerText = myPhoneNumber;
+      }
+      if (myHandle) {
+        hudHandleBox.classList.remove('hidden');
+        hudHandle.innerText = myHandle;
+      } else {
+        hudHandleBox.classList.add('hidden');
+      }
+    }
+
+    // --- 1. 12-DIGIT PHONE DERIVATION ---
     async function deriveTwelveDigitPhone(identifier) {
       const encoder = new TextEncoder();
       const data = encoder.encode("NCOMM-12DIGIT-TRILLION:" + identifier);
@@ -330,14 +381,11 @@ css: tailwind
       const hashBytes = new Uint8Array(hashBuffer);
 
       let bigNum = 0n;
-      // Use 7 bytes (56 bits) -> up to 72 quadrillion
       for (let i = 0; i < 7; i++) {
         bigNum = (bigNum << 8n) | BigInt(hashBytes[i]);
       }
       
-      // 1 Trillion Modulo: 10^12
       const twelveDigits = (bigNum % 1000000000000n).toString().padStart(12, '0');
-      // Format: XXXX-XXXX-XXXX
       return `${twelveDigits.slice(0, 4)}-${twelveDigits.slice(4, 8)}-${twelveDigits.slice(8)}`;
     }
 
@@ -352,7 +400,7 @@ css: tailwind
           await saveVaultToDisk();
           vaultBtn.innerText = "[ 📁 SYNCED ✅ ]";
           vaultBtn.className = "border border-green-500 bg-green-950 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
-          log("Desktop Vault linked! Auto-syncing to your desktop file in real time.", "system");
+          log("Desktop Vault linked! Auto-syncing to desktop file.", "system");
         } catch (e) {
           log("Desktop sync cancelled.", "system");
         }
@@ -362,7 +410,7 @@ css: tailwind
         a.href = URL.createObjectURL(blob);
         a.download = 'ncomm-vault.json';
         a.click();
-        log("Vault downloaded to desktop/downloads folder.", "system");
+        log("Vault downloaded to computer.", "system");
       }
     }
 
@@ -380,7 +428,7 @@ css: tailwind
           contactCount.innerText = Object.keys(vaultData.contacts || {}).length;
           updateContactsUI();
 
-          log("<b>[VAULT RESTORED]</b> Loaded contacts, scratchpad, and chat history from file!", "system");
+          log("<b>[VAULT RESTORED]</b> Loaded contacts, scratchpad, and history from file!", "system");
           
           if (vaultData.ghostSeed && isGhost) {
             bootGhostMode();
@@ -413,8 +461,9 @@ css: tailwind
       saveVaultToDisk();
     }
 
+    // Renders history without wiping user data
     function renderSavedChatHistory(topicKey) {
-      term.innerHTML = `<div class="text-green-500/80 mb-2">========================================================================<br>  COMM CONVERSATION MEMORY: ${escapeHtml(topicKey)}<br>========================================================================</div>`;
+      log(`─── Conversation Memory: <b>${escapeHtml(topicKey)}</b> ───`, "system");
       const history = vaultData.chatHistory[topicKey] || [];
       history.forEach(m => {
         if (m.type === "self") {
@@ -604,7 +653,7 @@ css: tailwind
       log(`
         <div class="border border-green-700 bg-green-950/60 p-2.5 rounded my-1 text-xs font-mono flex items-center justify-between">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-green-400 font-bold">📻 PTT CHIRP FROM:</span>
+            <span class="text-green-400 font-bold">📻 INCOMING PTT FROM:</span>
             <span class="text-white">${senderDisplay}</span>
             <span class="text-yellow-400 font-mono">(${packet.phone || 'NO PHONE'})</span>
             <span class="text-zinc-400 font-bold">${roomTag}</span>
@@ -714,7 +763,7 @@ css: tailwind
       renderSavedChatHistory(target);
       input.value = "";
       input.focus();
-      log(`Chat locked to <b>${target}</b>. Showing conversation history:`, "system");
+      log(`Chat locked to <b>${target}</b>. Showing conversation memory:`, "system");
     };
 
     window.quickCall = function(target) {
@@ -729,7 +778,7 @@ css: tailwind
       log(`Ready to send Bellscoin to <b>${target}</b>:`, "system");
     };
 
-    // --- 5. IDENTITY BOOT & 12-DIGIT NUMBER ---
+    // --- 5. IDENTITY BOOT & VAULT HYDRATION ---
     async function bootGhostMode() {
       const cached = localStorage.getItem('ncomm_local_vault');
       if (cached) {
@@ -758,10 +807,8 @@ css: tailwind
       walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors";
 
       updatePrompt();
+      updatePermanentHud();
       updateContactsUI();
-
-      log(`<b>YOUR 12-DIGIT NCOMM PHONE #:</b> <span onclick="window.copyText('${myPhoneNumber}')" class="text-yellow-400 font-bold bg-yellow-950/40 border border-yellow-600 px-2 py-0.5 rounded cursor-pointer hover:bg-yellow-900" title="Click to copy">${myPhoneNumber}</span>`, "system");
-      log(`Persistent Ghost ID: <span onclick="window.copyText('${myAddress}')" class="text-white font-mono cursor-pointer underline">${myAddress}</span> (Saved in Vault)`, "system");
 
       connectGossipAirwaves();
     }
@@ -806,11 +853,12 @@ css: tailwind
           log("==================================================", "system");
           log(`>>> IDENTITY VERIFIED BY BELLSCOIN BLOCKCHAIN <<<`, "system");
           if (myHandle) log(`Verified Handle: <strong class="text-green-300 text-base">${myHandle}</strong>`, "system");
-          log(`Permanent 12-Digit NCOMM Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
+          log(`Permanent 12-Digit Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
           log(`Verified Address: <b>${myAddress}</b>`, "system");
           log("==================================================", "system");
 
           updatePrompt();
+          updatePermanentHud();
           connectGossipAirwaves();
 
           if (provider.on) {
@@ -835,8 +883,6 @@ css: tailwind
     // --- 6. GOSSIP AIRWAVES ---
     function connectGossipAirwaves() {
       if (gossipClient) gossipClient.end();
-
-      log(`Tuning antenna to carrier: ${BROKER_URL}...`, "system");
 
       gossipClient = mqtt.connect(BROKER_URL, {
         clientId: 'ncomm_' + Math.random().toString(16).substring(2, 10),
@@ -889,8 +935,6 @@ css: tailwind
       if (gossipClient && gossipClient.connected) {
         gossipClient.subscribe(`ncomm/channel/${activeChannel}`, () => {
           if (!silent) log(`Tuned to channel: <strong class="text-white">#${activeChannel}</strong>. Group PTT active.`, "system");
-          renderSavedChatHistory(`#${activeChannel}`);
-          switchTab('feed');
         });
       }
     }
@@ -929,8 +973,8 @@ css: tailwind
       if (gossipClient && gossipClient.connected) {
         gossipClient.subscribe(`ncomm/room/${activeChannel}`, () => {
           log("==================================================", "system");
-          log(`>>> ENTERED SECRET ENCRYPTED ROOM: <b>${roomName}</b> <<<`, "system");
-          log(`You are the 👑 <b>ROOM ADMIN</b>. You can kick or mute operators in this room.`, "system");
+          log(`>>> ENTERED SECRET ROOM: <b>${roomName}</b> <<<`, "system");
+          log(`👑 You are the <b>ROOM ADMIN</b>. Moderation enabled.`, "system");
           log("==================================================", "system");
 
           gossipClient.publish(`ncomm/room/${activeChannel}`, JSON.stringify({
@@ -939,7 +983,6 @@ css: tailwind
             room: activeChannel
           }));
 
-          renderSavedChatHistory(`🔒 ${roomName}`);
           switchTab('feed');
         });
       }
@@ -1092,7 +1135,6 @@ css: tailwind
       const cleanTarget = target.trim();
       let targetTopic = "";
 
-      // 12-Digit Phone Pattern check: XXXX-XXXX-XXXX
       if (/^\d{4}-\d{4}-\d{4}$/.test(cleanTarget)) targetTopic = `ncomm/phone/${cleanTarget}`;
       else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${cleanTarget}`;
       else targetTopic = `ncomm/handle/${cleanTarget.toLowerCase()}`;
@@ -1140,10 +1182,10 @@ css: tailwind
       log(`[YOU in ${isSecretRoom ? '🔒' : '#'} ${channel}]: ${escapeHtml(text)}`, "self");
     }
 
-    // --- REAL ON-CHAIN BELLSCOIN PAYMENTS (NO FAKE PROMPT) ---
+    // --- REAL ON-CHAIN BELLSCOIN PAYMENTS ---
     async function executeBellscoinPayment(targetAddress, amountBells) {
       if (isGhost) {
-        log("You must connect your verified Nintondo Wallet to send real Bellscoin payments.", "error");
+        log("Connect Nintondo Wallet to send real Bellscoin payments.", "error");
         return;
       }
 
@@ -1159,7 +1201,6 @@ css: tailwind
         const satoshis = Math.round(amountBells * 1e8);
         let txid = null;
 
-        // Call official Nintondo provider transaction methods
         if (typeof provider.createTx === "function") {
           txid = await provider.createTx({ address: targetAddress, amount: satoshis });
         } else if (typeof provider.sendBells === "function") {
@@ -1167,7 +1208,7 @@ css: tailwind
         } else if (typeof provider.sendTransaction === "function") {
           txid = await provider.sendTransaction({ to: targetAddress, amount: satoshis });
         } else {
-          throw new Error("Your Nintondo version does not support automated dApp transactions. Send directly via extension UI.");
+          throw new Error("Your Nintondo version does not support automated dApp transactions.");
         }
 
         log("==================================================", "system");
@@ -1188,11 +1229,11 @@ css: tailwind
 
         gossipClient.publish(targetTopic, JSON.stringify(payload));
       } catch (err) {
-        log(`Payment cancelled or rejected by wallet: ${err.message}`, "error");
+        log(`Payment cancelled or rejected: ${err.message}`, "error");
       }
     }
 
-    // --- 8. WEBRTC LIVE VOICE CALL (FIXED FOR BOTH SIDES) ---
+    // --- 8. WEBRTC LIVE VOICE CALL ---
     const RTC_CONFIG = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
@@ -1314,7 +1355,7 @@ css: tailwind
         log("Proceeding in listen-only mode.", "system");
       }
 
-      // SHOW CALL CONTROL BAR ON RECEIVING SIDE IMMEDIATELY
+      // SHOW CALL CONTROL BAR ON RECEIVER SIDE
       callControlBar.classList.remove('hidden');
       callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
       callPeerName.innerText = activeCallPeer;
@@ -1362,7 +1403,6 @@ css: tailwind
         audio.srcObject = event.streams[0];
         audio.play().catch(e => console.log("Autoplay unmuted:", e));
 
-        // Ensure call bar is visible on receiver side
         callControlBar.classList.remove('hidden');
         callStateLabel.innerText = "📞 VOICE HARDLINE ACTIVE:";
         callPeerName.innerText = activeCallPeer;
@@ -1514,7 +1554,7 @@ css: tailwind
               log("Switched to public channel mode.", "system");
             } else {
               activeChatTarget = arg1.trim();
-              log(`Locked active DM prompt to <b>${activeChatTarget}</b>. Showing conversation history:`, "system");
+              log(`Locked active DM prompt to <b>${activeChatTarget}</b>:`, "system");
               renderSavedChatHistory(activeChatTarget);
             }
             updatePrompt();
@@ -1541,7 +1581,7 @@ css: tailwind
             } else if (arg1) {
               adminAction(arg1.trim(), "MUTE");
             } else {
-              log("Usage: /mute &lt;peer_id&gt;", "error");
+              log("Usage: /mute &lt;peer_id&gt; (or /mute during call)", "error");
             }
             break;
           case '/unmute':
@@ -1601,9 +1641,9 @@ css: tailwind
 
     function runHelp() {
       log(`
-<b>COMMAND MANUAL [COMM v0.2.5]:</b><br>
+<b>COMMAND MANUAL [COMM v0.2.6]:</b><br>
 &nbsp;&nbsp;<span class="text-white">HOLD PTT BUTTON</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Nextel Chirp voice burst (Spacebar on desktop)<br>
-&nbsp;&nbsp;<span class="text-white">/chat &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Lock prompt to peer with chat history recall<br>
+&nbsp;&nbsp;<span class="text-white">/chat &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Lock prompt to peer with conversation memory<br>
 &nbsp;&nbsp;<span class="text-white">/room &lt;name&gt; [pass]</span>&nbsp;&nbsp;&nbsp;- Create secret room with Room Admin powers<br>
 &nbsp;&nbsp;<span class="text-white">/call &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
 &nbsp;&nbsp;<span class="text-white">/msg &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;- Text by Handle or 12-digit Phone<br>
@@ -1615,7 +1655,7 @@ css: tailwind
 &nbsp;&nbsp;<span class="text-white">/join &lt;chan&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch public channels (e.g. /join bellscoin)<br>
 &nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 12-digit Phone # and Lane<br>
 &nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen<br>
-<i>* Top header is sticky. Phonebook removed. 12-digit phone numbers active!</i>
+<i>* Phonebook removed. Top Identity HUD permanently pinned.</i>
       `);
     }
 
