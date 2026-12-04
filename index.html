@@ -2,7 +2,7 @@
 protocol: nweb
 version: 1.0
 app: comm
-release: 0.2.6
+release: 0.2.7
 css: tailwind
 ---
 <!DOCTYPE html>
@@ -10,7 +10,7 @@ css: tailwind
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>COMM // v0.2.6 [PERMANENT HUD & PINNED ID]</title>
+  <title>COMM // v0.2.7 [CLEAN STAGE 1 DECK]</title>
   
   <!-- RETRO PHONE FAVICON -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23030303'/><rect x='10' y='10' width='12' height='18' rx='3' fill='none' stroke='%2300ff66' stroke-width='2'/><line x1='12' y1='10' x2='12' y2='4' stroke='%2300ff66' stroke-width='2' stroke-linecap='round'/><rect x='12' y='13' width='8' height='6' rx='1' fill='%2300ff66'/><circle cx='14' cy='22' r='0.8' fill='%2300ff66'/><circle cx='16' cy='22' r='0.8' fill='%2300ff66'/><circle cx='18' cy='22' r='0.8' fill='%2300ff66'/><circle cx='14' cy='25' r='0.8' fill='%2300ff66'/><circle cx='16' cy='25' r='0.8' fill='%2300ff66'/><circle cx='18' cy='25' r='0.8' fill='%2300ff66'/></svg>">
@@ -19,17 +19,61 @@ css: tailwind
   <!-- Lightweight USP / Gossip Message Broker -->
   <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
   <style>
-    body {
-      background-color: #030303;
-      color: #00ff66;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      text-shadow: 0 0 5px rgba(0, 255, 102, 0.4);
+    :root {
+      --bg-color: #030303;
+      --text-color: #00ff66;
+      --border-color: rgba(0, 255, 102, 0.3);
+      --accent-color: #eab308;
+      --glow-color: rgba(0, 255, 102, 0.4);
     }
-    ::selection { background: #00ff66; color: #000; }
+    body.theme-doge {
+      --bg-color: #0c0a09;
+      --text-color: #e5b83b;
+      --border-color: rgba(229, 184, 59, 0.3);
+      --accent-color: #f59e0b;
+      --glow-color: rgba(229, 184, 59, 0.4);
+    }
+    body.theme-pepe {
+      --bg-color: #020803;
+      --text-color: #39ff14;
+      --border-color: rgba(57, 255, 20, 0.3);
+      --accent-color: #a855f7;
+      --glow-color: rgba(57, 255, 20, 0.4);
+    }
+    body.theme-ice {
+      --bg-color: #020617;
+      --text-color: #00f0ff;
+      --border-color: rgba(0, 240, 255, 0.3);
+      --accent-color: #38bdf8;
+      --glow-color: rgba(0, 240, 255, 0.4);
+    }
+    body.theme-amber {
+      --bg-color: #0a0700;
+      --text-color: #ffb000;
+      --border-color: rgba(255, 176, 0, 0.3);
+      --accent-color: #d97706;
+      --glow-color: rgba(255, 176, 0, 0.4);
+    }
+    body.theme-stealth {
+      --bg-color: #000000;
+      --text-color: #f4f4f5;
+      --border-color: rgba(255, 255, 255, 0.25);
+      --accent-color: #a1a1aa;
+      --glow-color: rgba(255, 255, 255, 0.2);
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-shadow: 0 0 5px var(--glow-color);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    ::selection { background: var(--text-color); color: #000; }
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: #000; }
     ::-webkit-scrollbar-thumb { background: #003311; border-radius: 2px; }
-    ::-webkit-scrollbar-thumb:hover { background: #00ff66; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-color); }
   </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text bg-[#030303]">
@@ -40,7 +84,7 @@ css: tailwind
   <header class="flex-shrink-0 sticky top-0 z-50 bg-[#030303] border-b border-green-900/60 pb-2 mb-2 flex flex-wrap items-center justify-between text-xs tracking-widest uppercase gap-2">
     <div class="flex items-center gap-2">
       <span id="pulseDot" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_#eab308]"></span>
-      <span class="font-bold text-green-400">COMM // v0.2.6</span>
+      <span class="font-bold text-green-400">COMM // v0.2.7</span>
       <span id="adminBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded border border-yellow-500 bg-yellow-950/40 text-yellow-400 font-bold">
         👑 ROOM ADMIN
       </span>
@@ -50,23 +94,29 @@ css: tailwind
       <span id="laneBadge" class="text-[10px] px-2 py-0.5 rounded border border-yellow-700 bg-yellow-950/40 text-yellow-400 font-bold">
         [👻 GHOST LANE]
       </span>
+
+      <!-- ⚙️ SETTINGS GEAR BUTTON -->
+      <button onclick="toggleSettingsModal()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors flex items-center gap-1">
+        <span>⚙️</span> <span class="hidden sm:inline">SETTINGS</span>
+      </button>
+
       <button id="vaultBtn" onclick="syncDesktopVault()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
-        [ 📁 SYNC VAULT ]
+        [ 📁 SYNC ]
       </button>
       <button onclick="document.getElementById('vaultFileInput').click()" class="border border-zinc-700 bg-zinc-950 hover:border-yellow-500 text-yellow-400 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
-        [ 📥 LOAD VAULT ]
+        [ 📥 LOAD ]
       </button>
       <input type="file" id="vaultFileInput" accept=".json" onchange="loadVaultFromFile(event)" class="hidden">
       
       <button id="walletBtn" onclick="toggleNintondoWallet()" class="border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors">
-        [ 🛡️ CONNECT NINTONDO ]
+        [ 🛡️ CONNECT WALLET ]
       </button>
       <span class="text-[10px] sm:text-xs">NET: <strong id="netIndicator" class="text-yellow-500">CONNECTING...</strong></span>
     </div>
   </header>
 
   <!-- ======================================================== -->
-  <!-- PERMANENT IDENTITY HUD (ALWAYS VISIBLE AT TOP // NEVER HIDDEN) -->
+  <!-- PERMANENT IDENTITY HUD                                   -->
   <!-- ======================================================== -->
   <div class="flex-shrink-0 bg-black border border-green-900/80 rounded-lg p-2.5 mb-2 flex flex-wrap items-center justify-between text-xs font-mono gap-2 shadow-[0_0_15px_rgba(0,255,102,0.05)]">
     <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -91,16 +141,16 @@ css: tailwind
     </div>
   </div>
 
-  <!-- LIVE CALL STATUS DOCK (DISPLAYS DURING HARDLINES) -->
+  <!-- 120-SECOND RADAR & LIVE CALL BAR -->
   <div id="callControlBar" class="flex-shrink-0 hidden border border-yellow-700 bg-yellow-950/20 p-2 rounded-lg mb-2 flex flex-wrap items-center justify-between text-xs font-mono">
     <div class="flex items-center gap-2">
-      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📞 VOICE HARDLINE ACTIVE:</span>
+      <span id="callStateLabel" class="text-yellow-400 font-bold animate-pulse">📡 RADAR DIALING:</span>
       <span id="callPeerName" class="text-white font-bold">peer</span>
       <span id="radarCountdown" class="text-yellow-500 font-mono font-bold"></span>
-      <span id="dspBadge" class="text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: AEC ✅ | ANS ✅ | AGC ✅</span>
+      <span id="dspBadge" class="hidden text-[10px] text-green-400 border border-green-800 px-1.5 py-0.5 rounded bg-black">DSP: ACTIVE</span>
     </div>
     <div class="flex items-center gap-2 mt-1 sm:mt-0">
-      <button id="muteBtn" onclick="toggleMute()" class="px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
+      <button id="muteBtn" onclick="toggleMute()" class="hidden px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-300 rounded font-bold hover:border-yellow-500 transition-colors">
         [ 🎙️ MIC ON ]
       </button>
       <button onclick="terminateCall(true)" class="px-2 py-1 bg-red-950 border border-red-700 text-red-400 rounded font-bold hover:bg-red-900 transition-colors">
@@ -126,7 +176,7 @@ css: tailwind
   </nav>
 
   <!-- ======================================================== -->
-  <!-- 2. SCROLLABLE MIDDLE VIEWPORT (MESSAGES SCROLL HERE)     -->
+  <!-- 2. SCROLLABLE MIDDLE VIEWPORT                            -->
   <!-- ======================================================== -->
   <main class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
     
@@ -135,20 +185,20 @@ css: tailwind
       <div id="terminal" class="flex-1 overflow-y-auto space-y-2 text-sm leading-relaxed pr-2 font-mono">
         <div class="text-green-500/80 mb-2">
 ========================================================================<br>
-  COMM PROTOCOL // RELEASE v0.2.6 [PERMANENT IDENTITY HUD ACTIVE]<br>
-  STATE: ID & PHONE PERMANENTLY DOCKED AT TOP. ZERO SCREEN WIPES.<br>
+  COMM PROTOCOL // RELEASE v0.2.7 [STAGE 1 HARDENED BASE]<br>
+  CARRIER: STABLE | 120s RADAR ACTIVE | ⚙️ GEAR SETTINGS READY<br>
 ========================================================================
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: CONTACTS DIRECTORY -->
+    <!-- TAB 2: CONTACTS DIRECTORY WITH NON-DESTRUCTIVE NOTES -->
     <div id="tabContent-contacts" class="flex-1 hidden flex-col min-h-0 overflow-y-auto pr-2">
       <div class="border border-green-900 p-4 rounded-xl bg-black mb-4">
-        <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider font-mono">My Saved Contacts (Synced to Vault)</h2>
-        <p class="text-xs text-zinc-500 mb-4 font-mono">Operators you've connected with. Saved permanently in your desktop vault.</p>
+        <h2 class="text-sm font-bold text-white mb-1 uppercase tracking-wider font-mono">My Contacts & Safe Notes</h2>
+        <p class="text-xs text-zinc-500 mb-4 font-mono">Core on-chain data is locked. You can safely add personal nicknames and memos without corrupting the original key.</p>
         <div id="contactsList" class="space-y-2 text-xs font-mono">
-          <div class="text-zinc-600 italic">No contacts saved yet. Chat with an operator to save.</div>
+          <div class="text-zinc-600 italic">No contacts saved yet. Chat or add contacts to save.</div>
         </div>
       </div>
     </div>
@@ -179,7 +229,6 @@ css: tailwind
           <p class="text-xs text-zinc-500">Tune into open frequencies or create a private encrypted room with room admin powers.</p>
         </div>
 
-        <!-- CREATE PRIVATE ROOM -->
         <div class="border border-yellow-700/60 bg-yellow-950/20 p-3 rounded-lg flex flex-col sm:flex-row gap-2">
           <input type="text" id="roomNameInput" placeholder="Room Name (e.g. bunker)" class="flex-1 bg-black border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 font-mono">
           <input type="password" id="roomPassInput" placeholder="Password (Optional)" class="flex-1 bg-black border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 font-mono">
@@ -246,20 +295,69 @@ css: tailwind
     </div>
   </footer>
 
+  <!-- ======================================================== -->
+  <!-- ⚙️ SETTINGS MODAL DRAWER                                 -->
+  <!-- ======================================================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="border border-green-800 bg-zinc-950 rounded-xl max-w-md w-full p-5 font-mono text-xs space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+        <span class="font-bold text-yellow-400 text-sm">⚙️ TACTICAL SYSTEM SETTINGS</span>
+        <button onclick="toggleSettingsModal()" class="text-zinc-500 hover:text-white font-bold text-sm">✕</button>
+      </div>
+
+      <!-- THEME SELECTOR -->
+      <div>
+        <label class="block text-zinc-400 mb-1 font-bold">CYBERPUNK THEME PALETTE:</label>
+        <select id="themeSelect" onchange="setTheme(this.value)" class="w-full bg-black border border-zinc-700 text-green-400 p-2 rounded focus:outline-none focus:border-green-500">
+          <option value="bells">🔔 BELLSCOIN (GOLD & EMERALD)</option>
+          <option value="doge">🐕 DOGE (BRONZE & GOLD)</option>
+          <option value="pepe">🐸 PEPE (TOXIC NEON)</option>
+          <option value="ice">🧊 CYBER-ICE (CYAN)</option>
+          <option value="amber">📻 AMBER (1980s CRT)</option>
+          <option value="stealth">⚪ STEALTH (HIGH CONTRAST)</option>
+        </select>
+      </div>
+
+      <!-- NETWORK SELECTOR -->
+      <div>
+        <label class="block text-zinc-400 mb-1 font-bold">BLOCKCHAIN NETWORK TARGET:</label>
+        <select id="networkSelect" onchange="switchNetwork(this.value)" class="w-full bg-black border border-zinc-700 text-yellow-400 p-2 rounded focus:outline-none focus:border-yellow-500">
+          <option value="bellsMainnet">🔔 BELLSCOIN MAINNET</option>
+          <option value="dogeMainnet">🐕 DOGECOIN MAINNET</option>
+          <option value="pepMainnet">🐸 PEPECOIN MAINNET</option>
+        </select>
+      </div>
+
+      <!-- FULLSCREEN TOGGLE -->
+      <div>
+        <button onclick="toggleFullscreen()" class="w-full py-2 bg-zinc-900 border border-zinc-700 hover:border-yellow-500 text-white rounded font-bold transition-colors">
+          [ ⛶ TOGGLE FULLSCREEN WORKSTATION ]
+        </button>
+      </div>
+
+      <div class="border-t border-zinc-800 pt-3 flex justify-end">
+        <button onclick="toggleSettingsModal()" class="px-4 py-1.5 bg-green-950 border border-green-600 text-green-300 font-bold rounded hover:bg-green-900">
+          CLOSE SETTINGS
+        </button>
+      </div>
+    </div>
+  </div>
+
   <audio id="remoteAudioStream" autoplay playsinline></audio>
 
   <script>
     const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
 
+    let currentNetwork = "bellsMainnet";
+
     // --- VAULT STATE ---
     let vaultFileHandle = null;
     let vaultData = {
       ghostSeed: null,
-      ghostId: null,
-      ghostPhone: null,
       contacts: {},
       scratchpad: "",
-      chatHistory: {}
+      chatHistory: {},
+      theme: "bells"
     };
 
     // App State
@@ -275,19 +373,22 @@ css: tailwind
     let isSecretRoom = false;
     let activeChannel = "general";
     let activeChatTarget = null;
-    let sessionContacts = new Map();
 
     let gossipClient = null;
     let peerConnection = null;
     let dataChannel = null;
     let rawMicStream = null;
+    let cleanAudioStream = null;
+    let webAudioContext = null;
     let activeCallPeer = null;
     let isMicMuted = false;
     let ringtoneInterval = null;
-    let callCountdownInterval = null;
-    let callTimeRemaining = 60;
 
-    // PTT State
+    // 120-Second Radar Watchdog
+    let callCountdownInterval = null;
+    let callTimeRemaining = 120;
+
+    // Nextel PTT State
     let pttMediaRecorder = null;
     let pttAudioChunks = [];
     let isPttRecording = false;
@@ -354,7 +455,34 @@ css: tailwind
       });
     };
 
-    // Update Permanent Top HUD
+    // --- SETTINGS MODAL & THEMES ---
+    function toggleSettingsModal() {
+      const m = document.getElementById('settingsModal');
+      m.classList.toggle('hidden');
+    }
+
+    function setTheme(themeName) {
+      document.body.className = `h-screen w-screen overflow-hidden flex flex-col p-2 sm:p-4 select-text theme-${themeName}`;
+      document.getElementById('themeSelect').value = themeName;
+      vaultData.theme = themeName;
+      saveVaultToDisk();
+      log(`Theme activated: <b>${themeName.toUpperCase()}</b>`, "system");
+    }
+
+    function switchNetwork(networkId) {
+      currentNetwork = networkId;
+      log(`Switched target network to: <b>${networkId}</b>.`, "system");
+      if (!isGhost) toggleNintondoWallet();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
     function updatePermanentHud() {
       if (myAddress) {
         hudMyId.innerText = myAddress.length > 14 
@@ -400,7 +528,7 @@ css: tailwind
           await saveVaultToDisk();
           vaultBtn.innerText = "[ 📁 SYNCED ✅ ]";
           vaultBtn.className = "border border-green-500 bg-green-950 text-green-300 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs";
-          log("Desktop Vault linked! Auto-syncing to desktop file.", "system");
+          log("Desktop Vault linked! Auto-syncing in real time.", "system");
         } catch (e) {
           log("Desktop sync cancelled.", "system");
         }
@@ -428,7 +556,9 @@ css: tailwind
           contactCount.innerText = Object.keys(vaultData.contacts || {}).length;
           updateContactsUI();
 
-          log("<b>[VAULT RESTORED]</b> Loaded contacts, scratchpad, and history from file!", "system");
+          if (vaultData.theme) setTheme(vaultData.theme);
+
+          log("<b>[VAULT RESTORED]</b> Loaded contacts, notes, and chat history!", "system");
           
           if (vaultData.ghostSeed && isGhost) {
             bootGhostMode();
@@ -441,14 +571,14 @@ css: tailwind
     }
 
     async function saveVaultToDisk() {
-      localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
-      if (vaultFileHandle) {
-        try {
+      try {
+        localStorage.setItem('ncomm_local_vault', JSON.stringify(vaultData));
+        if (vaultFileHandle) {
           const writable = await vaultFileHandle.createWritable();
           await writable.write(JSON.stringify(vaultData, null, 2));
           await writable.close();
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
     }
 
     function recordChatMessage(topicKey, messageRecord) {
@@ -461,7 +591,6 @@ css: tailwind
       saveVaultToDisk();
     }
 
-    // Renders history without wiping user data
     function renderSavedChatHistory(topicKey) {
       log(`─── Conversation Memory: <b>${escapeHtml(topicKey)}</b> ───`, "system");
       const history = vaultData.chatHistory[topicKey] || [];
@@ -619,7 +748,7 @@ css: tailwind
 
       if (target) {
         if (/^\d{4}-\d{4}-\d{4}$/.test(target)) targetTopic = `ncomm/phone/${target}`;
-        else if (target.startsWith("bel1") || target.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${target}`;
+        else if (target.startsWith("bel1") || target.startsWith("D") || target.startsWith("p") || target.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${target}`;
         else targetTopic = `ncomm/handle/${target.toLowerCase()}`;
       } else {
         targetTopic = isSecretRoom ? `ncomm/room/${activeChannel}` : `ncomm/channel/${activeChannel}`;
@@ -697,15 +826,30 @@ css: tailwind
       }, 500);
     }
 
-    // --- 4. CONTACTS DIRECTORY ---
+    // --- 4. CONTACTS: NON-DESTRUCTIVE SAFE NOTES ---
     function registerPeerContact(peerId, phoneNum, laneType, handle) {
       if (peerId !== myAddress) {
-        vaultData.contacts[peerId] = { 
-          lastSeen: Date.now(), 
-          phone: phoneNum || "UNKNOWN", 
-          lane: laneType || "GHOST",
-          handle: handle || null
-        };
+        if (!vaultData.contacts[peerId]) {
+          vaultData.contacts[peerId] = {
+            immutable: {
+              address: peerId,
+              phone: phoneNum || "UNKNOWN",
+              lane: laneType || "GHOST",
+              handle: handle || null
+            },
+            notes: {
+              nickname: "",
+              memo: ""
+            },
+            lastSeen: Date.now()
+          };
+        } else {
+          vaultData.contacts[peerId].immutable.phone = phoneNum || vaultData.contacts[peerId].immutable.phone;
+          vaultData.contacts[peerId].immutable.lane = laneType || vaultData.contacts[peerId].immutable.lane;
+          vaultData.contacts[peerId].immutable.handle = handle || vaultData.contacts[peerId].immutable.handle;
+          vaultData.contacts[peerId].lastSeen = Date.now();
+        }
+
         contactCount.innerText = Object.keys(vaultData.contacts).length;
         saveVaultToDisk();
         updateContactsUI();
@@ -716,20 +860,22 @@ css: tailwind
       const list = document.getElementById('contactsList');
       const contacts = Object.entries(vaultData.contacts);
       if (contacts.length === 0) {
-        list.innerHTML = `<div class="text-zinc-600 italic">No contacts saved yet. Chat with an operator to save.</div>`;
+        list.innerHTML = `<div class="text-zinc-600 italic">No contacts saved yet. Chat or add contacts to save.</div>`;
         return;
       }
       list.innerHTML = "";
-      contacts.forEach(([id, data]) => {
+      contacts.forEach(([id, entry]) => {
         const row = document.createElement('div');
-        row.className = "flex flex-wrap items-center justify-between border border-zinc-800 p-2.5 rounded bg-zinc-950 gap-2";
+        row.className = "flex flex-col border border-zinc-800 p-3 rounded-lg bg-zinc-950 gap-2";
         
-        const isVer = data.lane === "VERIFIED" || id.startsWith("bel1");
+        const isVer = entry.immutable.lane === "VERIFIED" || id.startsWith("bel1") || id.startsWith("D") || id.startsWith("p");
         const badge = isVer 
           ? `<span class="text-[9px] bg-green-950 border border-green-600 text-green-400 px-1 rounded">🛡️ VERIFIED</span>`
           : `<span class="text-[9px] bg-yellow-950 border border-yellow-700 text-yellow-400 px-1 rounded">👻 GHOST</span>`;
 
-        const nameDisplay = data.handle ? `<b>${data.handle}</b> (${id})` : id;
+        const displayName = entry.notes?.nickname 
+          ? `<b>${escapeHtml(entry.notes.nickname)}</b> (${entry.immutable.handle || id})` 
+          : (entry.immutable.handle ? `<b>${entry.immutable.handle}</b> (${id})` : id);
 
         let adminButtons = "";
         if (isRoomAdmin && id !== myAddress) {
@@ -741,19 +887,49 @@ css: tailwind
         }
 
         row.innerHTML = `
-          <div>
-            <div class="font-bold text-white text-xs">${nameDisplay}</div>
-            <div class="text-green-500 font-mono text-[11px] font-bold">📞 ${data.phone} ${badge}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white text-xs">${displayName}</div>
+              <div class="text-green-500 font-mono text-[11px] font-bold">📞 ${entry.immutable.phone} ${badge}</div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="quickMsg('${entry.immutable.handle || id}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 CHAT ]</button>
+              <button onclick="quickCall('${entry.immutable.phone || id}')" class="px-2 py-1 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded font-bold hover:bg-yellow-800">[ 📞 CALL ]</button>
+              <button onclick="quickPay('${id}')" class="px-2 py-1 bg-yellow-500/20 border border-yellow-600 text-yellow-400 rounded font-bold hover:bg-yellow-500/40">[ 💰 PAY ]</button>
+              ${adminButtons}
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="quickMsg('${data.handle || id}')" class="px-2 py-1 bg-green-950 border border-green-700 text-green-300 rounded font-bold hover:bg-green-800">[ 💬 CHAT ]</button>
-            <button onclick="quickCall('${data.phone || id}')" class="px-2 py-1 bg-yellow-950 border border-yellow-700 text-yellow-400 rounded font-bold hover:bg-yellow-800">[ 📞 CALL ]</button>
-            <button onclick="quickPay('${id}')" class="px-2 py-1 bg-yellow-500/20 border border-yellow-600 text-yellow-400 rounded font-bold hover:bg-yellow-500/40">[ 💰 PAY ]</button>
-            ${adminButtons}
+          
+          <!-- NON-DESTRUCTIVE EDITABLE NOTES -->
+          <div class="border-t border-zinc-900 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <input 
+              type="text" 
+              placeholder="Set Nickname (e.g. Justin Founder)..." 
+              value="${escapeHtml(entry.notes?.nickname || '')}"
+              onchange="saveContactNote('${id}', 'nickname', this.value)"
+              class="bg-black border border-zinc-800 rounded px-2 py-1 text-white focus:outline-none focus:border-green-500"
+            >
+            <input 
+              type="text" 
+              placeholder="Personal Memo (Never corrupts real key)..." 
+              value="${escapeHtml(entry.notes?.memo || '')}"
+              onchange="saveContactNote('${id}', 'memo', this.value)"
+              class="bg-black border border-zinc-800 rounded px-2 py-1 text-zinc-400 focus:outline-none focus:border-green-500"
+            >
           </div>
         `;
         list.appendChild(row);
       });
+    }
+
+    function saveContactNote(peerId, field, value) {
+      if (vaultData.contacts[peerId]) {
+        if (!vaultData.contacts[peerId].notes) vaultData.contacts[peerId].notes = {};
+        vaultData.contacts[peerId].notes[field] = value.trim();
+        saveVaultToDisk();
+        updateContactsUI();
+        log(`Saved note for <b>${peerId}</b>.`, "system");
+      }
     }
 
     window.quickMsg = function(target) {
@@ -775,10 +951,10 @@ css: tailwind
       switchTab('feed');
       input.value = `/pay 1 ${target}`;
       input.focus();
-      log(`Ready to send Bellscoin to <b>${target}</b>:`, "system");
+      log(`Ready to send crypto to <b>${target}</b>:`, "system");
     };
 
-    // --- 5. IDENTITY BOOT & VAULT HYDRATION ---
+    // --- 5. IDENTITY BOOT & 12-DIGIT NUMBER ---
     async function bootGhostMode() {
       const cached = localStorage.getItem('ncomm_local_vault');
       if (cached) {
@@ -786,6 +962,7 @@ css: tailwind
           vaultData = JSON.parse(cached);
           document.getElementById('scratchpadInput').value = vaultData.scratchpad || "";
           contactCount.innerText = Object.keys(vaultData.contacts || {}).length;
+          if (vaultData.theme) setTheme(vaultData.theme);
         } catch (e) {}
       }
 
@@ -803,7 +980,7 @@ css: tailwind
       laneBadge.innerText = "[👻 GHOST LANE]";
       laneBadge.className = "text-[10px] px-2 py-0.5 rounded border border-yellow-700 bg-yellow-950/40 text-yellow-400 font-bold";
       
-      walletBtn.innerText = "[ 🛡️ CONNECT NINTONDO ]";
+      walletBtn.innerText = "[ 🛡️ CONNECT WALLET ]";
       walletBtn.className = "border border-green-700 bg-green-950/40 hover:bg-green-900 text-green-300 px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs transition-colors";
 
       updatePrompt();
@@ -825,14 +1002,14 @@ css: tailwind
         try {
           if (provider.disconnect) await provider.disconnect();
         } catch (e) {}
-        log("Disconnected from Nintondo Wallet. Dropping back to Ghost Lane...", "system");
+        log("Disconnected from Wallet. Dropping back to Ghost Lane...", "system");
         bootGhostMode();
         return;
       }
 
       try {
-        log("Initiating Nintondo authentication...", "system");
-        const address = await provider.connect("bellsMainnet");
+        log(`Initiating Nintondo authentication for <b>${currentNetwork}</b>...`, "system");
+        const address = await provider.connect(currentNetwork);
         
         if (address) {
           myAddress = address;
@@ -843,7 +1020,7 @@ css: tailwind
             myHandle = "NCRYPTD";
           }
 
-          laneBadge.innerText = "[🛡️ VERIFIED BELLSCOIN LANE]";
+          laneBadge.innerText = `[🛡️ VERIFIED ${currentNetwork.replace('Mainnet','').toUpperCase()}]`;
           laneBadge.className = "text-[10px] px-2 py-0.5 rounded border border-green-600 bg-green-950/50 text-green-300 font-bold shadow-[0_0_8px_rgba(0,255,102,0.2)]";
 
           const short = myAddress.slice(0, 6) + "..." + myAddress.slice(-4);
@@ -851,7 +1028,7 @@ css: tailwind
           walletBtn.className = "border border-green-500 bg-green-900 text-white px-2.5 py-0.5 rounded font-bold text-[10px] sm:text-xs";
 
           log("==================================================", "system");
-          log(`>>> IDENTITY VERIFIED BY BELLSCOIN BLOCKCHAIN <<<`, "system");
+          log(`>>> IDENTITY VERIFIED BY ${currentNetwork.toUpperCase()} BLOCKCHAIN <<<`, "system");
           if (myHandle) log(`Verified Handle: <strong class="text-green-300 text-base">${myHandle}</strong>`, "system");
           log(`Permanent 12-Digit Phone #: <strong class="text-yellow-400 text-base">${myPhoneNumber}</strong>`, "system");
           log(`Verified Address: <b>${myAddress}</b>`, "system");
@@ -867,7 +1044,7 @@ css: tailwind
           }
         }
       } catch (err) {
-        log(`Nintondo connection rejected: ${err.message}`, "error");
+        log(`Wallet connection rejected: ${err.message}`, "error");
       }
     }
 
@@ -883,6 +1060,8 @@ css: tailwind
     // --- 6. GOSSIP AIRWAVES ---
     function connectGossipAirwaves() {
       if (gossipClient) gossipClient.end();
+
+      log(`Tuning antenna to carrier: ${BROKER_URL}...`, "system");
 
       gossipClient = mqtt.connect(BROKER_URL, {
         clientId: 'ncomm_' + Math.random().toString(16).substring(2, 10),
@@ -1014,7 +1193,7 @@ css: tailwind
 
       if (roomMutedPeers.has(packet.from) && packet.type !== "ROOM_ADMIN_DIRECTIVE") return;
 
-      const isSenderVerified = packet.lane === "VERIFIED" || packet.from.startsWith("bel1");
+      const isSenderVerified = packet.lane === "VERIFIED" || packet.from.startsWith("bel1") || packet.from.startsWith("D") || packet.from.startsWith("p");
       const laneTag = isSenderVerified 
         ? `<span class="text-[9px] bg-green-950 border border-green-600 text-green-300 px-1 py-0.5 rounded font-bold ml-1">🛡️ VERIFIED</span>`
         : `<span class="text-[9px] bg-yellow-950 border border-yellow-700 text-yellow-400 px-1 py-0.5 rounded font-bold ml-1">👻 GHOST</span>`;
@@ -1066,8 +1245,8 @@ css: tailwind
         playChime("message");
         log(`
           <div class="border border-yellow-500 bg-yellow-950/40 p-3 rounded-lg my-1 text-xs">
-            <div class="text-yellow-400 font-bold text-sm mb-1">💰 BELLSCOIN PAYMENT CONFIRMED!</div>
-            <div>AMOUNT: <strong class="text-white text-base">${packet.amount} BEL</strong></div>
+            <div class="text-yellow-400 font-bold text-sm mb-1">💰 CRYPTO PAYMENT CONFIRMED!</div>
+            <div>AMOUNT: <strong class="text-white text-base">${packet.amount}</strong></div>
             <div>SENDER: <span class="text-zinc-300">${senderDisplay}</span></div>
             <div>TXID: <span class="text-zinc-400 font-mono break-all">${packet.txid || 'Confirmed'}</span></div>
           </div>
@@ -1136,7 +1315,7 @@ css: tailwind
       let targetTopic = "";
 
       if (/^\d{4}-\d{4}-\d{4}$/.test(cleanTarget)) targetTopic = `ncomm/phone/${cleanTarget}`;
-      else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${cleanTarget}`;
+      else if (cleanTarget.startsWith("bel1") || cleanTarget.startsWith("D") || cleanTarget.startsWith("p") || cleanTarget.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${cleanTarget}`;
       else targetTopic = `ncomm/handle/${cleanTarget.toLowerCase()}`;
 
       const payload = {
@@ -1182,10 +1361,39 @@ css: tailwind
       log(`[YOU in ${isSecretRoom ? '🔒' : '#'} ${channel}]: ${escapeHtml(text)}`, "self");
     }
 
-    // --- REAL ON-CHAIN BELLSCOIN PAYMENTS ---
-    async function executeBellscoinPayment(targetAddress, amountBells) {
+    // --- SMART ADDRESS RESOLVER FOR PAYMENTS ---
+    function resolveTargetAddress(target) {
+      if (!target) return null;
+      const clean = target.trim();
+      if (clean.startsWith('bel1') || clean.startsWith('D') || clean.startsWith('p') || clean.startsWith('1') || clean.startsWith('3') || clean.startsWith('bc1')) {
+        return clean;
+      }
+      for (const [id, entry] of Object.entries(vaultData.contacts)) {
+        if ((entry.immutable?.handle && entry.immutable.handle.toLowerCase() === clean.toLowerCase()) ||
+            (entry.immutable?.phone && entry.immutable.phone === clean) ||
+            id.toLowerCase() === clean.toLowerCase()) {
+          return id;
+        }
+      }
+      return null;
+    }
+
+    // --- REAL ON-CHAIN PAYMENT ENGINE WITH AUTOMATED FEERATE ---
+    async function executeBellscoinPayment(target, amountCoins, customFeeRate = 1) {
       if (isGhost) {
-        log("Connect Nintondo Wallet to send real Bellscoin payments.", "error");
+        log("You must connect your verified Nintondo Wallet to send real blockchain payments.", "error");
+        return;
+      }
+
+      const cleanTarget = target.trim();
+      if (cleanTarget.startsWith('ghost_')) {
+        log("Cannot send blockchain payments to an anonymous Ghost ID. Peer must connect wallet.", "error");
+        return;
+      }
+
+      const realAddress = resolveTargetAddress(cleanTarget);
+      if (!realAddress) {
+        log(`Could not resolve on-chain address for <b>${cleanTarget}</b>. Specify raw address.`, "error");
         return;
       }
 
@@ -1195,34 +1403,40 @@ css: tailwind
         return;
       }
 
-      log(`Preparing to send <b>${amountBells} BEL</b> to <b>${targetAddress}</b>... Requesting wallet authorization...`, "system");
+      const satoshis = Math.round(amountCoins * 1e8);
+      const feeRate = parseInt(customFeeRate) || 1;
+
+      log(`Preparing to send <b>${amountCoins}</b> to <b>${realAddress}</b> (Fee: ${feeRate} sat/vB)... Requesting wallet...`, "system");
 
       try {
-        const satoshis = Math.round(amountBells * 1e8);
         let txid = null;
 
         if (typeof provider.createTx === "function") {
-          txid = await provider.createTx({ address: targetAddress, amount: satoshis });
+          txid = await provider.createTx({
+            address: realAddress,
+            amount: satoshis,
+            feeRate: feeRate
+          });
         } else if (typeof provider.sendBells === "function") {
-          txid = await provider.sendBells(targetAddress, satoshis);
+          txid = await provider.sendBells(realAddress, satoshis, { feeRate: feeRate });
         } else if (typeof provider.sendTransaction === "function") {
-          txid = await provider.sendTransaction({ to: targetAddress, amount: satoshis });
+          txid = await provider.sendTransaction({ to: realAddress, amount: satoshis, feeRate: feeRate });
         } else {
-          throw new Error("Your Nintondo version does not support automated dApp transactions.");
+          throw new Error("Connected wallet does not support automated dApp transactions.");
         }
 
         log("==================================================", "system");
-        log(`>>> BELLSCOIN PAYMENT BROADCASTED TO MEMPOOL <<<`, "system");
-        log(`Sent: <strong class="text-white">${amountBells} BEL</strong> to ${targetAddress}`, "system");
+        log(`>>> ON-CHAIN PAYMENT BROADCASTED TO MEMPOOL <<<`, "system");
+        log(`Sent: <strong class="text-white">${amountCoins}</strong> to ${realAddress}`, "system");
         if (txid) log(`TXID: <span class="font-mono text-zinc-400 break-all">${txid}</span>`, "system");
         log("==================================================", "system");
 
-        const targetTopic = `ncomm/mailbox/${targetAddress}`;
+        const targetTopic = `ncomm/mailbox/${realAddress}`;
         const payload = {
           type: "PAYMENT_NOTIFY",
           from: myAddress,
           handle: myHandle,
-          amount: amountBells,
+          amount: amountCoins,
           txid: txid || "Confirmed on-chain",
           timestamp: Date.now()
         };
@@ -1233,7 +1447,7 @@ css: tailwind
       }
     }
 
-    // --- 8. WEBRTC LIVE VOICE CALL ---
+    // --- 8. WEBRTC LIVE VOICE CALL (120-SECOND RADAR) ---
     const RTC_CONFIG = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
@@ -1253,7 +1467,7 @@ css: tailwind
 
       let targetTopic = "";
       if (/^\d{4}-\d{4}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
-      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
+      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("D") || activeCallPeer.startsWith("p") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
       else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
       log(`Initiating pre-flight ping to <b>${activeCallPeer}</b>... Testing line...`, "system");
@@ -1267,7 +1481,7 @@ css: tailwind
 
     function startCallWatchdog(peer) {
       clearCallWatchdog();
-      callTimeRemaining = 60;
+      callTimeRemaining = 120; // 120 Seconds (2 Minutes)
 
       callControlBar.classList.remove('hidden');
       callStateLabel.innerText = "📡 RADAR DIALING:";
@@ -1280,7 +1494,7 @@ css: tailwind
         callTimeRemaining--;
         radarCountdown.innerText = `[${callTimeRemaining}s]`;
         if (callTimeRemaining <= 0) {
-          log(`Radar timeout: <b>${activeCallPeer}</b> did not answer within 60s. Line reset.`, "error");
+          log(`Radar timeout: <b>${activeCallPeer}</b> did not answer within 120s. Line reset.`, "error");
           terminateCall(true);
         }
       }, 1000);
@@ -1316,7 +1530,7 @@ css: tailwind
 
       let targetTopic = "";
       if (/^\d{4}-\d{4}-\d{4}$/.test(activeCallPeer)) targetTopic = `ncomm/phone/${activeCallPeer}`;
-      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
+      else if (activeCallPeer.startsWith("bel1") || activeCallPeer.startsWith("D") || activeCallPeer.startsWith("p") || activeCallPeer.startsWith("ghost_")) targetTopic = `ncomm/mailbox/${activeCallPeer}`;
       else targetTopic = `ncomm/handle/${activeCallPeer.toLowerCase()}`;
 
       peerConnection.onicecandidate = (event) => {
@@ -1331,7 +1545,7 @@ css: tailwind
             timestamp: Date.now()
           };
           gossipClient.publish(targetTopic, JSON.stringify(offerPacket));
-          log(`Offer dispatched to ${activeCallPeer}. Radar clock ticking...`, "system");
+          log(`Offer dispatched to ${activeCallPeer}. 120s Radar clock ticking...`, "system");
         }
       };
 
@@ -1472,6 +1686,14 @@ css: tailwind
         rawMicStream.getTracks().forEach(t => t.stop());
         rawMicStream = null;
       }
+      if (cleanAudioStream) {
+        cleanAudioStream.getTracks().forEach(t => t.stop());
+        cleanAudioStream = null;
+      }
+      if (webAudioContext) {
+        webAudioContext.close().catch(() => {});
+        webAudioContext = null;
+      }
       if (peerConnection) {
         peerConnection.close();
         peerConnection = null;
@@ -1536,13 +1758,14 @@ css: tailwind
         const cmd = parts[0].toLowerCase();
         const arg1 = parts[1];
         const arg2 = parts[2];
+        const arg3 = parts[3];
 
         switch (cmd) {
           case '/help':
             runHelp();
             break;
           case '/whoami':
-            log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>12-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Lane: ${isGhost ? 'Ghost Stealth' : 'Verified Bellscoin'}`, "system");
+            log(`Identity: <strong class="text-white">${myAddress}</strong><br>Handle: <strong class="text-green-300">${myHandle || 'NONE'}</strong><br>12-Digit Phone: <strong class="text-yellow-400 font-bold">${myPhoneNumber}</strong><br>Network: ${currentNetwork.toUpperCase()}`, "system");
             break;
           case '/msg':
             if (!arg1 || parts.length < 3) log("Usage: /msg &lt;handle_or_phone&gt; &lt;text&gt;", "error");
@@ -1562,6 +1785,25 @@ css: tailwind
           case '/call':
             if (!arg1) log("Usage: /call &lt;handle_or_phone&gt;", "error");
             else initiatePreFlightCall(arg1);
+            break;
+          case '/pay':
+            if (!arg1) {
+              log("Usage: /pay &lt;amount&gt; [recipient] [feeRate]", "error");
+            } else {
+              const amount = parseFloat(arg1);
+              const target = arg2 || activeChatTarget;
+              const feeRate = arg3 || 1;
+              if (!target) log("Specify recipient address or handle: /pay &lt;amount&gt; &lt;target&gt;", "error");
+              else if (isNaN(amount) || amount <= 0) log("Invalid amount.", "error");
+              else executeBellscoinPayment(target, amount, feeRate);
+            }
+            break;
+          case '/theme':
+            if (!arg1) log("Themes: bells, doge, pepe, ice, amber, stealth", "system");
+            else setTheme(arg1.toLowerCase());
+            break;
+          case '/settings':
+            toggleSettingsModal();
             break;
           case '/room':
             if (!arg1) log("Usage: /room &lt;name&gt; [password]", "error");
@@ -1598,17 +1840,6 @@ css: tailwind
             connectGossipAirwaves();
             log("State engine purged. Airwaves reconnected.", "system");
             break;
-          case '/pay':
-            if (!arg1) {
-              log("Usage: /pay &lt;amount&gt; &lt;address_optional_if_in_dm&gt;", "error");
-            } else {
-              const amount = parseFloat(arg1);
-              const target = arg2 || activeChatTarget;
-              if (!target) log("Specify recipient address: /pay &lt;amount&gt; &lt;address&gt;", "error");
-              else if (isNaN(amount) || amount <= 0) log("Invalid amount specified.", "error");
-              else executeBellscoinPayment(target, amount);
-            }
-            break;
           case '/hangup':
             terminateCall(true);
             break;
@@ -1641,21 +1872,22 @@ css: tailwind
 
     function runHelp() {
       log(`
-<b>COMMAND MANUAL [COMM v0.2.6]:</b><br>
+<b>COMMAND MANUAL [COMM v0.2.7]:</b><br>
 &nbsp;&nbsp;<span class="text-white">HOLD PTT BUTTON</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Nextel Chirp voice burst (Spacebar on desktop)<br>
 &nbsp;&nbsp;<span class="text-white">/chat &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Lock prompt to peer with conversation memory<br>
-&nbsp;&nbsp;<span class="text-white">/room &lt;name&gt; [pass]</span>&nbsp;&nbsp;&nbsp;- Create secret room with Room Admin powers<br>
-&nbsp;&nbsp;<span class="text-white">/call &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Call with Pre-flight ping & 60s radar<br>
+&nbsp;&nbsp;<span class="text-white">/call &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;- Call with 120s radar & pre-flight ping<br>
 &nbsp;&nbsp;<span class="text-white">/msg &lt;phone_or_id&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;- Text by Handle or 12-digit Phone<br>
-&nbsp;&nbsp;<span class="text-white">/pay &lt;amount&gt; [addr]</span>&nbsp;&nbsp;&nbsp;&nbsp;- Real on-chain Bellscoin transfer via Nintondo<br>
+&nbsp;&nbsp;<span class="text-white">/pay &lt;amt&gt; [to] [fee]</span>&nbsp;&nbsp;- Real blockchain payment with 1 sat/vB fee<br>
+&nbsp;&nbsp;<span class="text-white">/settings</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Open the ⚙️ Tactical Settings modal<br>
+&nbsp;&nbsp;<span class="text-white">/theme &lt;name&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch themes: bells, doge, pepe, ice, amber, stealth<br>
+&nbsp;&nbsp;<span class="text-white">/room &lt;name&gt; [pass]</span>&nbsp;&nbsp;&nbsp;- Create secret room with Room Admin powers<br>
 &nbsp;&nbsp;<span class="text-white">/kick &lt;id&gt; | /mute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Admin moderation inside rooms<br>
 &nbsp;&nbsp;<span class="text-white">/reset</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Emergency reset pipeline if line stalls<br>
 &nbsp;&nbsp;<span class="text-white">/mute | /unmute</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Toggle microphone audio mid-call<br>
 &nbsp;&nbsp;<span class="text-white">/hangup</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Cut active voice call<br>
 &nbsp;&nbsp;<span class="text-white">/join &lt;chan&gt;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Switch public channels (e.g. /join bellscoin)<br>
 &nbsp;&nbsp;<span class="text-white">/whoami</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Display your Handle, 12-digit Phone # and Lane<br>
-&nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen<br>
-<i>* Phonebook removed. Top Identity HUD permanently pinned.</i>
+&nbsp;&nbsp;<span class="text-white">/clear</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Clear screen
       `);
     }
 
